@@ -100,11 +100,26 @@ static const float CM_PER_COUNT = (3.14159f * WHEEL_DIAMETER_CM / ENCODER_COUNTS
 #define TICKS_PER_CM (TICKS_PER_CELL_25CM / CELL_SIZE_CM)
 #define EDGE_CORRECTION 0           // 1 = finish moves using side-wall edges (off: ultrasonic edges are +-5 cm)
 #define FRONT_ALIGN_DUTY 20      // duty used to square up on a front wall
+
+// Dead-end squaring: back gently into the wall behind, then drive to the cell centre
+#define BUMP_DUTY 20             // reverse duty (low: the wheels must stall at the wall, not climb)
+#define BUMP_MAX_CM 12.0f        // no wall met within this = give up (map was wrong)
+#define BUMP_TO_CENTER_CM 6.0f   // back touching the wall -> axle on centre (env:deadend_test
+                                 // 2026-11-27: 6.6, 6.2, 5.4; measured by hand: 6.0)
 #define WALL_STEER_GAIN 2.0f     // duty % per cm of side error (used without the gyro)
 #define HEADING_KP 2.0f          // duty % per degree of heading error (gyro, autotuned)
 #define HEADING_KD 0.0f          // duty % per deg/s of turn rate (gyro): damps wobble, 0 = off
-#define ENC_SYNC_KP 0.1f         // tuning stage 2: duty % per tick of left-right difference
-#define WALL_YAW_GAIN 1.0f       // degrees of heading offset per cm of wall error (autotuned)
+// Straight-move speed profile (moveForwardPID): softer start and stop = smaller gyro spikes
+#define MOVE_PROFILE     1       // 1 = on, 0 = old behaviour (full duty at once, slam stop)
+#define MOVE_RAMP_MS     150     // duty rises from MOVE_START_DUTY to MAX_DUTY over this time
+#define MOVE_START_DUTY  18.0f   // first duty of the ramp (just above MIN_DUTY_LEFT so it moves)
+#define MOVE_DECEL_CM    5.0f    // start slowing down this far before the target
+#define MOVE_END_DUTY    17.0f   // duty reached at the target (low = little coasting)
+#define MOVE_STEER_FRAC  0.3f    // steering limited to this fraction of the duty (no pivot at low speed)
+#define MOVE_FF_HIGH     1.0f    // feedforward steering at MAX_DUTY (+ = turn left); 0 = off
+#define MOVE_FF_LOW     -1.5f    // feedforward steering at MOVE_END_DUTY; 0 = off
+#define ENC_SYNC_KP 0.1f        // tuning stage 2: duty % per tick of left-right difference
+#define WALL_YAW_GAIN 1.5f       // degrees of heading offset per cm of wall error (autotuned)
 #define MAX_WALL_YAW 10.0f       // limit on that offset (degrees, autotuned)
 
 // --- Ultrasonic Sensor Pins ---
@@ -121,7 +136,7 @@ static const float CM_PER_COUNT = (3.14159f * WHEEL_DIAMETER_CM / ENCODER_COUNTS
 #define ULTRA_LEFT_SCALE           0.938f
 #define ULTRA_LEFT_OFFSET          4.39f
 #define ULTRA_RIGHT_SCALE          0.936f
-#define ULTRA_RIGHT_OFFSET         4.72f
+#define ULTRA_RIGHT_OFFSET         4.35f   // was 4.72: centred robot read L=3.05 R=2.65 (2026-11-27)
 
 #define NORTH 0
 #define EAST 1
