@@ -37,9 +37,9 @@
 // 1 = keep exploring after the white cell is found until no unexplored cell can hold a shorter
 // route to it (the goal run is then the true shortest path); then drive back to it and stop.
 // 0 = stop the moment the white cell is found (the goal run uses the shortest KNOWN route).
-// Top duty in the goal run (straights are driven in one move). MAX_DUTY = mapping speed.
-#ifndef GOAL_RUN_DUTY
-#define GOAL_RUN_DUTY MAX_DUTY
+// Straight-move tuning row (config.h) used in the goal run. Mapping always uses SPEED_EXPLORE.
+#ifndef GOAL_RUN_SPEED
+#define GOAL_RUN_SPEED SPEED_FAST
 #endif
 #ifndef MAP_PROVE_SHORTEST
 #define MAP_PROVE_SHORTEST 1
@@ -65,7 +65,7 @@ const long TARGET_TICKS_FWD = (long)TICKS_PER_CELL_25CM;
 // 0 = normal maze run
 // 1 = distance only: no steering at all, measure the distance with a tape
 // 2 = encoders only: keep the left and right tick counts equal (ENC_SYNC_KP)
-// 3 = gyro only: hold the start heading (HEADING_KP, HEADING_KD), side walls ignored
+// 3 = gyro only: hold the start heading (headingKp, headingKd), side walls ignored
 // 4 = gyro + side walls: the same steering as the maze run, in a straight corridor
 // In stages 1-4 every run starts with the hand signal and drives TUNE_CELLS cells.
 #ifndef TUNE_STAGE
@@ -73,6 +73,11 @@ const long TARGET_TICKS_FWD = (long)TICKS_PER_CELL_25CM;
 #endif
 #ifndef TUNE_CELLS
 #define TUNE_CELLS 1
+#endif
+// Tuning row for stages 1-4: 0 = SPEED_EXPLORE (one move per cell, as tuned),
+// 1 = SPEED_FAST (all TUNE_CELLS in one move, as in the goal run).
+#ifndef TUNE_SPEED
+#define TUNE_SPEED 0
 #endif
 #define STEER_WALLS (TUNE_STAGE == 0 || TUNE_STAGE == 4)
 #define STEER_GYRO  (TUNE_STAGE == 0 || TUNE_STAGE == 3 || TUNE_STAGE == 4)
@@ -149,7 +154,7 @@ void setMotors(int leftDuty, int rightDuty);
 void stopMotors();
 void resetEncoders();
 void moveForwardPID();
-void moveForwardCells(uint8_t cells, float maxDuty);
+void moveForwardCells(uint8_t cells);
 void turnDegrees(float degrees);
 void turnLeft();
 void turnRight();
@@ -287,10 +292,19 @@ float wallError(float l, float r) {
     return 0.0f;
 }
 
-// Centring gains (variables so the autotune can change them)
-float wallYawGain = WALL_YAW_GAIN;
-float maxWallYaw  = MAX_WALL_YAW;
-float headingKp   = HEADING_KP;
+// Straight-move tuning row in use (config.h). useSpeed() switches it.
+// The three gains are copied into variables so the autotune can change them.
+const SpeedProfile *speed = &SPEED_EXPLORE;
+float wallYawGain = SPEED_EXPLORE.wallYawGain;
+float maxWallYaw  = SPEED_EXPLORE.maxWallYaw;
+float headingKp   = SPEED_EXPLORE.headingKp;
+
+void useSpeed(const SpeedProfile &p) {
+    speed       = &p;
+    wallYawGain = p.wallYawGain;
+    maxWallYaw  = p.maxWallYaw;
+    headingKp   = p.headingKp;
+}
 
 // Centring statistics collected during moves (used by the autotune)
 float statSumErr2 = 0.0f;   // sum of wall error^2 (cm^2)
@@ -463,16 +477,16 @@ void applyWallHeadingFix() {
     }
 }
 
-void moveForwardPID() { moveForwardCells(1, MAX_DUTY); }
+void moveForwardPID() { moveForwardCells(1); }
 
-// Drives `cells` cells in one continuous move (no stop at each cell centre), at up to maxDuty.
-// The ramp and the slow-down keep the same acceleration as at MAX_DUTY: both get longer when
-// maxDuty is higher.
-void moveForwardCells(uint8_t cells, float maxDuty) {
+// Drives `cells` cells in one continuous move (no stop at each cell centre), with the
+// straight-move tuning row in use (speed, see useSpeed()).
+void moveForwardCells(uint8_t cells) {
     if (cells < 1) cells = 1;
-    const float dutyScale = (maxDuty - MOVE_END_DUTY) / (MAX_DUTY - MOVE_END_DUTY);
-    const float rampMs    = MOVE_RAMP_MS * (maxDuty - MOVE_START_DUTY) / (MAX_DUTY - MOVE_START_DUTY);
-    const float decelCm   = MOVE_DECEL_CM * dutyScale;
+    const float maxDuty  = speed->topDuty;
+    const float rampMs   = speed->rampMs;
+    const float decelCm  = speed->decelCm;
+    const float steerLim = speed->steerMax;
     resetEncoders();
     if (WHITE_CELL) whiteMoveReset();
     fitL.clear();
@@ -621,7 +635,7 @@ void moveForwardCells(uint8_t cells, float maxDuty) {
                     if (l < 1.0f || r < 1.0f) statClose++;
                 }
                 else if (STEER_WALLS)
-                    steeringAdjustment = constrain(WALL_STEER_GAIN * wallErr, -5.0f, 5.0f);
+                    steeringAdjustment = constrain(WALL_STEER_GAIN * wallErr, -steerLim, steerLim);
 
                 if (LOG_MOVE == 1 && sensorTurn == 2) {          // text, for the log file
                     long lp, rp;
@@ -651,8 +665,8 @@ void moveForwardCells(uint8_t cells, float maxDuty) {
         if (gyroReady()) {   // the gyro holds that heading on every loop
             gyroUpdate();    // always, so the heading stays right for the next turn and the log
             if (STEER_GYRO)
-                steeringAdjustment = constrain(headingKp * (gyroYaw() - desiredYaw) + HEADING_KD * gyroRate(),
-                                               -5.0f, 5.0f);
+                steeringAdjustment = constrain(headingKp * (gyroYaw() - desiredYaw) + speed->headingKd * gyroRate(),
+                                               -steerLim, steerLim);
         }
         /// Teleplot graph lines for the gyro tuning stages (3 = gyro only, 4 = gyro + walls)
         static unsigned long lastHeadingPlotMs = 0;
@@ -739,8 +753,8 @@ void moveForwardCells(uint8_t cells, float maxDuty) {
         // the robot drifts right (needs + steering), near MOVE_END_DUTY it swings left
         // (left deadband 16 vs right 13). Teleplot 2026-11-30: steering +1 cruising, -2..-3 at the stop.
         float base = min(pwrL, pwrR);
-        float k    = constrain((base - MOVE_END_DUTY) / (MAX_DUTY - MOVE_END_DUTY), 0.0f, 1.0f);
-        steer += MOVE_FF_LOW + (MOVE_FF_HIGH - MOVE_FF_LOW) * k;
+        float k    = constrain((base - MOVE_END_DUTY) / (maxDuty - MOVE_END_DUTY), 0.0f, 1.0f);
+        steer += speed->ffLow + (speed->ffHigh - speed->ffLow) * k;
         // Steering in proportion to the duty: a fixed +-5 on a near-zero duty is a pivot turn
         float steerMax = MOVE_STEER_FRAC * base;
         steer = constrain(steer, -steerMax, steerMax);
@@ -818,7 +832,14 @@ void stageRun() {
     long sumL = 0, sumR = 0;
     int  cells = 0;
     float maxYaw = 0.0f;
-    for (int c = 0; c < TUNE_CELLS; c++) {
+    if (TUNE_SPEED) {   // fast row: one move over all cells, like a goal-run straight
+        moveForwardCells(TUNE_CELLS);
+        sumL   = lastMoveL;
+        sumR   = lastMoveR;
+        cells  = (int)((lastMoveL + lastMoveR) / 2.0f / TICKS_PER_CELL_25CM + 0.5f);
+        maxYaw = fabs(gyroYaw());
+    }
+    for (int c = 0; c < (TUNE_SPEED ? 0 : TUNE_CELLS); c++) {
         if (c > 0) readAllSensors();
         if (frontDist > 0.1f && frontDist <= FRONT_TARGET_CM + FRONT_SLOW_CM) {
             Serial.println("End wall reached.");
@@ -944,9 +965,10 @@ void runWallAutotune() {
         float g, lim, kp;
         tuneParams(best, g, lim, kp);
         Serial.println("===== BEST =====");
-        Serial.print("#define WALL_YAW_GAIN "); Serial.print(g, 1);   Serial.println("f");
-        Serial.print("#define MAX_WALL_YAW ");  Serial.print(lim, 1); Serial.println("f");
-        Serial.print("#define HEADING_KP ");    Serial.print(kp, 1);  Serial.println("f");
+        Serial.println("// copy into the SpeedProfile row in config.h:");
+        Serial.print("// hdgKp=");    Serial.print(kp, 1);
+        Serial.print("  wallGain=");  Serial.print(g, 1);
+        Serial.print("  wallMax=");   Serial.println(lim, 1);
         Serial.print("// cost = ");             Serial.println(costs[best], 2);
     }
 }
@@ -1219,14 +1241,14 @@ bool driveOneCell(bool updateMap) {
 // Drives a straight of `cells` cells in ONE move (no stop at each cell centre) on the finished
 // map. false = a wall in front before starting, the move went wrong, or it stopped early on a
 // wall that is not in the map. mazeCell is moved by the cells actually driven.
-bool driveStraightCells(uint8_t cells, float duty) {
+bool driveStraightCells(uint8_t cells) {
     float f, l, r;
     senseMedian(f, l, r);
     if (f < FRONT_WALL_CM) {
         Serial.println(F("  wall ahead that is not in the map - stopping (map unchanged)"));
         return false;
     }
-    moveForwardCells(cells, duty);
+    moveForwardCells(cells);
     uint8_t done = (uint8_t)(((lastMoveL + lastMoveR) / 2.0f) / TICKS_PER_CELL_25CM + 0.5f);
     if (done > cells) done = cells;
     for (uint8_t c = 0; c < done; c++) mazeCell = mazeMap.neighbour(mazeCell, mazeHeading);
@@ -1246,14 +1268,14 @@ bool driveStraightCells(uint8_t cells, float duty) {
 // Drives a planned route on the finished map. The map is not changed.
 // Each straight is one continuous move at up to `duty`. Before every turn it squares up on a
 // front wall and refreshes the gyro bias, as exploring does.
-bool driveRoute(const Move moves[], int count, float duty) {
+bool driveRoute(const Move moves[], int count) {
     for (int i = 0; i < count; i++) {
         if (gyroReady()) gyroCalibrate(100);
         float f, l, r;
         senseMedian(f, l, r);
         if (f < FRONT_WALL_CM) alignToFrontWall();
         faceDirSquaring((mazeHeading + moves[i].turn + 4) & 3);
-        if (moves[i].cells > 0 && !driveStraightCells(moves[i].cells, duty)) return false;
+        if (moves[i].cells > 0 && !driveStraightCells(moves[i].cells)) return false;
     }
     float f, l, r;
     senseMedian(f, l, r);
@@ -1345,7 +1367,7 @@ bool exploreMaze() {
     if (mazeCell != mazeMap.goal()) {
         int n = planRoute(mazeMap, mazeCell, mazeHeading, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
         Serial.print(F("Driving to the goal: ")); printRoute(mazeRoute, n, Serial);
-        if (n < 0 || !driveRoute(mazeRoute, n, MAX_DUTY)) {
+        if (n < 0 || !driveRoute(mazeRoute, n)) {
             stopMotors();
             Serial.println(F("Could not reach the goal - map not saved"));
             return false;
@@ -1376,7 +1398,10 @@ void goalRun() {
     startOfRun();
 
     unsigned long start = millis();
-    bool reached = driveRoute(mazeRoute, n, GOAL_RUN_DUTY);
+    useSpeed(GOAL_RUN_SPEED);
+    Serial.print(F("Goal run speed: top duty ")); Serial.println(speed->topDuty, 0);
+    bool reached = driveRoute(mazeRoute, n);
+    useSpeed(SPEED_EXPLORE);
     stopMotors();
     if (!reached) {
         Serial.println(mazeAbort ? F("Goal run stopped: move went wrong")
@@ -1542,14 +1567,17 @@ void setup() {
     Serial.println("========================================");
 
     if (TUNE_STAGE != 0) {
+        useSpeed(TUNE_SPEED ? SPEED_FAST : SPEED_EXPLORE);
         Serial.print("TUNE STAGE ");     Serial.print(TUNE_STAGE);
+        Serial.print(TUNE_SPEED ? "  SPEED_FAST" : "  SPEED_EXPLORE");
+        Serial.print("  duty=");         Serial.print(speed->topDuty, 0);
         Serial.print("  cells=");        Serial.print(TUNE_CELLS);
         Serial.print("  ticks/cell=");   Serial.print(TICKS_PER_CELL_25CM, 0);
         Serial.print("  kpL=");          Serial.print(kpL, 2);
         Serial.print("  kpR=");          Serial.print(kpR, 2);
         Serial.print("  encSyncKp=");    Serial.print(ENC_SYNC_KP, 3);
         Serial.print("  headKp=");       Serial.print(headingKp, 2);
-        Serial.print("  headKd=");       Serial.print(HEADING_KD, 3);
+        Serial.print("  headKd=");       Serial.print(speed->headingKd, 3);
         Serial.print("  wallYawGain=");  Serial.print(wallYawGain, 1);
         Serial.print("  maxWallYaw=");   Serial.println(maxWallYaw, 1);
         if (TUNE_STAGE >= 3 && !gyroReady()) Serial.println("WARNING: no gyro - stage 3/4 will not steer");

@@ -112,20 +112,35 @@ static const float CM_PER_COUNT = (3.14159f * WHEEL_DIAMETER_CM / ENCODER_COUNTS
 #define BUMP_TO_CENTER_CM 6.0f   // back touching the wall -> axle on centre (env:deadend_test
                                  // 2026-11-27: 6.6, 6.2, 5.4; measured by hand: 6.0)
 #define WALL_STEER_GAIN 2.0f     // duty % per cm of side error (used without the gyro)
-#define HEADING_KP 2.0f          // duty % per degree of heading error (gyro, autotuned)
-#define HEADING_KD 0.0f          // duty % per deg/s of turn rate (gyro): damps wobble, 0 = off
 // Straight-move speed profile (moveForwardPID): softer start and stop = smaller gyro spikes
 #define MOVE_PROFILE     1       // 1 = on, 0 = old behaviour (full duty at once, slam stop)
-#define MOVE_RAMP_MS     150     // duty rises from MOVE_START_DUTY to MAX_DUTY over this time
 #define MOVE_START_DUTY  18.0f   // first duty of the ramp (just above MIN_DUTY_LEFT so it moves)
-#define MOVE_DECEL_CM    5.0f    // start slowing down this far before the target
 #define MOVE_END_DUTY    17.0f   // duty reached at the target (low = little coasting)
 #define MOVE_STEER_FRAC  0.3f    // steering limited to this fraction of the duty (no pivot at low speed)
-#define MOVE_FF_HIGH     1.0f    // feedforward steering at MAX_DUTY (+ = turn left); 0 = off
-#define MOVE_FF_LOW     -1.5f    // feedforward steering at MOVE_END_DUTY; 0 = off
 #define ENC_SYNC_KP 0.1f        // tuning stage 2: duty % per tick of left-right difference
-#define WALL_YAW_GAIN 1.5f       // degrees of heading offset per cm of wall error (autotuned)
-#define MAX_WALL_YAW 10.0f       // limit on that offset (degrees, autotuned)
+
+// ---- Straight-move tuning: one row per speed ----
+// Each row is tuned at its own topDuty. Tuning one row never changes another.
+//   SPEED_EXPLORE: mapping, and the tuning stages (tune3_gyro, tune4_walls)
+//   SPEED_FAST:    the goal run, tuned with tune3_gyro_fast / tune4_walls_fast
+// To try another speed, add a row and point GOAL_RUN_SPEED (maze_solver_small.cpp) at it.
+struct SpeedProfile {
+    float topDuty;       // duty % on straights
+    float headingKp;     // duty % per degree of heading error (gyro)
+    float headingKd;     // duty % per deg/s of turn rate (gyro): damps wobble, 0 = off
+    float wallYawGain;   // degrees of heading offset per cm of wall error
+    float maxWallYaw;    // limit on that offset (degrees)
+    float ffHigh;        // feedforward steering at topDuty (+ = turn left)
+    float ffLow;         // feedforward steering at MOVE_END_DUTY
+    float rampMs;        // duty rises from MOVE_START_DUTY to topDuty in this time
+    float decelCm;       // start slowing down this far before the target
+    float steerMax;      // largest steering correction (duty %)
+};
+//                                  duty  hdgKp hdgKd wallGain wallMax ffHigh ffLow  ramp  decel steerMax
+// Tuned 2026-11-30 with stages 3 + 4 (gains measured at duty 30, used at 35):
+const SpeedProfile SPEED_EXPLORE = {35.0f, 2.0f, 0.0f,  1.5f,   10.0f,  1.0f, -1.5f, 150.0f, 5.0f, 5.0f};
+// NOT tuned yet - starting values. Tune with tune3_gyro_fast, then tune4_walls_fast:
+const SpeedProfile SPEED_FAST    = {60.0f, 2.0f, 0.03f, 0.8f,    6.0f,  1.0f, -1.5f, 400.0f, 12.0f, 8.0f};
 
 // --- Ultrasonic Sensor Pins ---
 #define PIN_ULTRA_FRONT_TRIG       24 // Black wire - Echo, Blue - Trig
