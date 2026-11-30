@@ -6,6 +6,7 @@
 #include "globals.h"
 #include "Gyro.h"
 #include "LineFollower.h"
+#include "WhiteCell.h"
 
 // 1 = watch the IR array during moves for the special cell (white strip / black square /
 // white strip). When found, the move stops and line mode runs. Test first with env:line_mode_test.
@@ -23,9 +24,26 @@
 #ifndef MAZE_GOAL
 #define MAZE_GOAL (MAZE_SIZE * MAZE_SIZE - 1)   // cell index, default top-right
 #endif
+// 1 = mapping looks for the white special cell with the IR array; the cell found becomes the
+// goal (G). 0 = MAZE_GOAL is the goal. Off in the tuning stages (keeps their loop timing).
+#ifndef WHITE_CELL
+#define WHITE_CELL (MAZE_EXPLORE && TUNE_STAGE == 0)
+#endif
 #include "Maze.h"
 #include "MazeSolve.h"
 #include "MazePrint.h"
+#include "MazeStore.h"
+#include "ModeSelect.h"
+// 1 = keep exploring after the white cell is found until no unexplored cell can hold a shorter
+// route to it (the goal run is then the true shortest path); then drive back to it and stop.
+// 0 = stop the moment the white cell is found (the goal run uses the shortest KNOWN route).
+// Top duty in the goal run (straights are driven in one move). MAX_DUTY = mapping speed.
+#ifndef GOAL_RUN_DUTY
+#define GOAL_RUN_DUTY MAX_DUTY
+#endif
+#ifndef MAP_PROVE_SHORTEST
+#define MAP_PROVE_SHORTEST 1
+#endif
 
 bool  lineModePending = false;
 float mazeOdoCm       = 0.0f;   // distance driven in straight moves, kept across cells
@@ -131,6 +149,7 @@ void setMotors(int leftDuty, int rightDuty);
 void stopMotors();
 void resetEncoders();
 void moveForwardPID();
+void moveForwardCells(uint8_t cells, float maxDuty);
 void turnDegrees(float degrees);
 void turnLeft();
 void turnRight();
@@ -444,15 +463,25 @@ void applyWallHeadingFix() {
     }
 }
 
-void moveForwardPID() {
+void moveForwardPID() { moveForwardCells(1, MAX_DUTY); }
+
+// Drives `cells` cells in one continuous move (no stop at each cell centre), at up to maxDuty.
+// The ramp and the slow-down keep the same acceleration as at MAX_DUTY: both get longer when
+// maxDuty is higher.
+void moveForwardCells(uint8_t cells, float maxDuty) {
+    if (cells < 1) cells = 1;
+    const float dutyScale = (maxDuty - MOVE_END_DUTY) / (MAX_DUTY - MOVE_END_DUTY);
+    const float rampMs    = MOVE_RAMP_MS * (maxDuty - MOVE_START_DUTY) / (MAX_DUTY - MOVE_START_DUTY);
+    const float decelCm   = MOVE_DECEL_CM * dutyScale;
     resetEncoders();
+    if (WHITE_CELL) whiteMoveReset();
     fitL.clear();
     fitR.clear();
     holdBoth.clear();
     holdOne.clear();
 
-    long targetL = TARGET_TICKS_FWD;
-    long targetR = TARGET_TICKS_FWD;
+    long targetL = TARGET_TICKS_FWD * cells;
+    long targetR = TARGET_TICKS_FWD * cells;
 
     eprevL     = 0;
     eintegralL = 0;
@@ -474,9 +503,10 @@ void moveForwardPID() {
     bool  wallRPrev  = rBuf[2] < WALL_THRESHOLD;
     bool  edgeDone   = false;
     unsigned long lastIrCheck = 0;
+    unsigned long lastWhiteCheck = 0;
 
     while (!reached) {
-        if (millis() - startTime > 4000)
+        if (millis() - startTime > 2500UL + 1500UL * cells)
             break;
 
         // One sensor every 25 ms, in turn, so one sensor cannot hear another's echo
@@ -650,6 +680,11 @@ void moveForwardPID() {
             rightPos = rightEncoderCount;
         }
 
+        if (WHITE_CELL && micros() - lastWhiteCheck >= 5000) {   // white floor check every 5 ms
+            lastWhiteCheck = micros();
+            whiteMoveUpdate((leftPos + rightPos) / 2.0f / TICKS_PER_CM);
+        }
+
         if (LINE_MODE && micros() - lastIrCheck >= 3000) {   // marker check every 3 ms
             lastIrCheck = micros();
             if (markerUpdate(mazeOdoCm + (leftPos + rightPos) / 2.0f / TICKS_PER_CM) == MARKER_FOUND) {
@@ -683,20 +718,20 @@ void moveForwardPID() {
         float pwrL = fabs(uL);
         float pwrR = fabs(uR);
 
-        if (pwrL > MAX_DUTY)
-            pwrL = MAX_DUTY;
-        if (pwrR > MAX_DUTY)
-            pwrR = MAX_DUTY;
+        if (pwrL > maxDuty)
+            pwrL = maxDuty;
+        if (pwrR > maxDuty)
+            pwrR = maxDuty;
 
         float steer = steeringAdjustment;
 #if MOVE_PROFILE
         // Speed profile. Without it the duty jumped 0 -> MAX_DUTY in one loop (kick at the start)
         // and stayed at MAX_DUTY until ~0.2 cm from the target (kp saturates), then the robot
         // slammed to a stop while the +-5 steering pivoted it on one wheel (kick at the end).
-        float rampCap  = MOVE_START_DUTY + (MAX_DUTY - MOVE_START_DUTY) *
-                         (float)(millis() - startTime) / MOVE_RAMP_MS;
+        float rampCap  = MOVE_START_DUTY + (maxDuty - MOVE_START_DUTY) *
+                         (float)(millis() - startTime) / rampMs;
         float remCm    = fabs(eAvg) / TICKS_PER_CM;
-        float decelCap = MOVE_END_DUTY + (MAX_DUTY - MOVE_END_DUTY) * remCm / MOVE_DECEL_CM;
+        float decelCap = MOVE_END_DUTY + (maxDuty - MOVE_END_DUTY) * remCm / decelCm;
         float cap      = min(rampCap, decelCap);
         if (pwrL > cap) pwrL = cap;
         if (pwrR > cap) pwrR = cap;
@@ -716,12 +751,12 @@ void moveForwardPID() {
         pwrL -= (uL > 0) ? steer : -steer;
         pwrR += (uR > 0) ? steer : -steer;
 
-        if (pwrL > MAX_DUTY + 5)
-            pwrL = MAX_DUTY + 5;
+        if (pwrL > maxDuty + 5)
+            pwrL = maxDuty + 5;
         if (pwrL < 0)
             pwrL = 0;
-        if (pwrR > MAX_DUTY + 5)
-            pwrR = MAX_DUTY + 5;
+        if (pwrR > maxDuty + 5)
+            pwrR = maxDuty + 5;
         if (pwrR < 0)
             pwrR = 0;
 
@@ -923,6 +958,37 @@ Maze    mazeMap;
 uint8_t mazeCell    = 0;           // where the robot is
 uint8_t mazeHeading = DIR_NORTH;   // where it faces (North = the way it was placed)
 Move    mazeRoute[MAZE_MAX_CELLS];
+uint8_t whiteCell   = MAZE_NO_CELL;   // white special cell (the goal), once found
+float   arrivalWhiteCm = -1.0f;       // white seen while driving into this cell (-1 = no move)
+
+// Checks the floor of the cell the robot stands on (IR array) and, if it is white, makes it
+// the goal. Uses the reading on the cell centre and the white seen while driving in.
+void checkWhiteCell() {
+    if (!WHITE_CELL) return;
+    bool  here   = whiteCellHere();
+    float moveCm = arrivalWhiteCm;
+    arrivalWhiteCm = -1.0f;   // used once: a later sense in this cell (after a turn) has no move
+    bool  white  = here || moveCm >= WHITE_CELL_MOVE_CM;
+
+    Serial.print(F("  floor: centre white reads ")); Serial.print(whiteLastReads());
+    Serial.print('/');                              Serial.print(WHITE_CELL_READS);
+    Serial.print(F(" (")); Serial.print(whiteLastCount()); Serial.print(F("/8 sensors)"));
+    if (moveCm >= 0.0f) { Serial.print(F(", on the way in ")); Serial.print(moveCm, 1); Serial.print(F(" cm")); }
+    Serial.println(white ? F("  -> WHITE") : F(""));
+    if (!white) return;
+
+    if (whiteCell == MAZE_NO_CELL) {
+        whiteCell = mazeCell;
+        mazeMap.setGoal(mazeCell);
+        Serial.print(F("*** WHITE CELL found at (")); Serial.print(mazeMap.xOf(mazeCell));
+        Serial.print(',');                          Serial.print(mazeMap.yOf(mazeCell));
+        Serial.print(F(") cell "));                 Serial.print(mazeCell);
+        Serial.println(F(" -> goal ***"));
+    } else if (whiteCell != mazeCell) {
+        Serial.print(F("  warning: white again at cell ")); Serial.print(mazeCell);
+        Serial.print(F(", goal stays cell "));              Serial.println(whiteCell);
+    }
+}
 
 // Three readings of every sensor, median of each: one bad echo cannot add or remove a wall.
 void senseMedian(float &f, float &l, float &r) {
@@ -971,6 +1037,7 @@ void senseCell() {
     Serial.print(F("  L="));   Serial.print(l, 1); recordSide(dirLeft(mazeHeading), l, true);
     Serial.print(F("  R="));   Serial.print(r, 1); recordSide(dirRight(mazeHeading), r, true);
     Serial.println();
+    checkWhiteCell();
     mazeMap.setVisited(mazeCell);
 }
 
@@ -1140,6 +1207,7 @@ bool driveOneCell(bool updateMap) {
     }
     moveForwardPID();
     mazeCell = mazeMap.neighbour(mazeCell, mazeHeading);
+    arrivalWhiteCm = WHITE_CELL ? whiteMoveCm() : -1.0f;
     if (!lastMoveOk) {
         Serial.println(F("STOP: move timed out or ended far off course (stuck or hit a wall?)"));
         mazeAbort = true;
@@ -1148,17 +1216,44 @@ bool driveOneCell(bool updateMap) {
     return true;
 }
 
+// Drives a straight of `cells` cells in ONE move (no stop at each cell centre) on the finished
+// map. false = a wall in front before starting, the move went wrong, or it stopped early on a
+// wall that is not in the map. mazeCell is moved by the cells actually driven.
+bool driveStraightCells(uint8_t cells, float duty) {
+    float f, l, r;
+    senseMedian(f, l, r);
+    if (f < FRONT_WALL_CM) {
+        Serial.println(F("  wall ahead that is not in the map - stopping (map unchanged)"));
+        return false;
+    }
+    moveForwardCells(cells, duty);
+    uint8_t done = (uint8_t)(((lastMoveL + lastMoveR) / 2.0f) / TICKS_PER_CELL_25CM + 0.5f);
+    if (done > cells) done = cells;
+    for (uint8_t c = 0; c < done; c++) mazeCell = mazeMap.neighbour(mazeCell, mazeHeading);
+    if (!lastMoveOk) {
+        Serial.println(F("STOP: move timed out or ended far off course (stuck or hit a wall?)"));
+        mazeAbort = true;
+        return false;
+    }
+    if (done < cells) {
+        Serial.print(F("  stopped after ")); Serial.print(done); Serial.print(F(" of "));
+        Serial.print(cells); Serial.println(F(" cells: wall that is not in the map"));
+        return false;
+    }
+    return true;
+}
+
 // Drives a planned route on the finished map. The map is not changed.
-// Before every turn it squares up on a front wall and refreshes the gyro bias, as exploring does.
-bool driveRoute(const Move moves[], int count) {
+// Each straight is one continuous move at up to `duty`. Before every turn it squares up on a
+// front wall and refreshes the gyro bias, as exploring does.
+bool driveRoute(const Move moves[], int count, float duty) {
     for (int i = 0; i < count; i++) {
         if (gyroReady()) gyroCalibrate(100);
         float f, l, r;
         senseMedian(f, l, r);
         if (f < FRONT_WALL_CM) alignToFrontWall();
         faceDirSquaring((mazeHeading + moves[i].turn + 4) & 3);
-        for (uint8_t c = 0; c < moves[i].cells; c++)
-            if (!driveOneCell(false)) return false;
+        if (moves[i].cells > 0 && !driveStraightCells(moves[i].cells, duty)) return false;
     }
     float f, l, r;
     senseMedian(f, l, r);
@@ -1166,15 +1261,11 @@ bool driveRoute(const Move moves[], int count) {
     return true;
 }
 
-void exploreMaze() {
-    mazeMap.reset(MAZE_SIZE);
-    mazeMap.setGoal(MAZE_GOAL);
+// Start of a run: robot in the bottom-left cell facing North. Gyro zeroed, centred in the cell.
+void startOfRun() {
     mazeCell    = 0;
     mazeHeading = DIR_NORTH;
-
-    Serial.print(F("MAZE MAPPING ")); Serial.print(MAZE_SIZE); Serial.print('x'); Serial.println(MAZE_SIZE);
-    Serial.println(F("Place the robot in the bottom-left cell, maze ahead and to the right."));
-    waitForHandSignal();
+    mazeAbort   = false;
     if (gyroReady()) gyroCalibrate();
     gyroResetYaw();
     headingRef = 0.0f;
@@ -1184,14 +1275,39 @@ void exploreMaze() {
         Serial.println(F("Start: square up on the wall behind"));
         squareOnBackWall();
     }
+}
+
+void printGoalRoute() {
+    int n = planRoute(mazeMap, 0, DIR_NORTH, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
+    Serial.print(F("Route start -> G: ")); printRoute(mazeRoute, n, Serial);
+    Serial.println(shortestRouteProven(mazeMap, 0)
+                       ? F("Shortest route proven")
+                       : F("Shortest route NOT proven (unexplored cells may hold a shorter one)"));
+}
+
+// Mapping run: explore until the white cell is found (and, with MAP_PROVE_SHORTEST, until no
+// unexplored cell can hold a shorter route to it), then drive to the white cell, stop there
+// and save the map to EEPROM. Returns true when a map with a goal was saved.
+bool exploreMaze() {
+    mazeMap.reset(MAZE_SIZE);
+    if (!WHITE_CELL) mazeMap.setGoal(MAZE_GOAL);   // otherwise the white cell sets it
+    whiteCell      = MAZE_NO_CELL;
+    arrivalWhiteCm = -1.0f;
+
+    Serial.print(F("MAZE MAPPING ")); Serial.print(MAZE_SIZE); Serial.print('x'); Serial.println(MAZE_SIZE);
+    Serial.println(F("Place the robot in the bottom-left cell, maze ahead and to the right."));
+    waitForHandSignal();
+    startOfRun();
 
     unsigned long start = millis();
     uint16_t      moves = 0;
     bool          ok    = true;
     while (true) {
         senseCell();
+        if (mazeMap.goal() != MAZE_NO_CELL &&
+            (!MAP_PROVE_SHORTEST || shortestRouteProven(mazeMap, 0))) break;   // enough is known
         uint8_t dir;
-        if (!nextExploreDir(mazeMap, mazeCell, mazeHeading, dir)) break;   // nothing left to visit
+        if (!nextExploreDir(mazeMap, mazeCell, mazeHeading, dir)) break;      // nothing left to visit
         faceDirSquaring(dir);
         if (!driveOneCell(true)) {
             if (mazeAbort) { ok = false; break; }
@@ -1212,23 +1328,102 @@ void exploreMaze() {
     Serial.print('/');            Serial.print(mazeMap.cellCount());
     Serial.print(F(" time="));    Serial.print((millis() - start) / 1000); Serial.print(F(" s"));
     Serial.print(F(" heading fix total=")); Serial.print(headingFixTotal, 1); Serial.println(F(" deg"));
-    printMaze(mazeMap, Serial);
-
-    int n = planRoute(mazeMap, 0, DIR_NORTH, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
-    Serial.print(F("Route start -> G: ")); printRoute(mazeRoute, n, Serial);
-    Serial.println(shortestRouteProven(mazeMap, 0) ? F("Shortest route proven") : F("Shortest route NOT proven"));
-
-    if (!ok) return;
-    n = planRoute(mazeMap, mazeCell, mazeHeading, 0, mazeRoute, MAZE_MAX_CELLS);
-    Serial.print(F("Driving back to start: ")); printRoute(mazeRoute, n, Serial);
-    if (n > 0 && driveRoute(mazeRoute, n)) {
-        faceDir(DIR_NORTH);
-        Serial.println(F("Back at start, facing North. Check it is in the start cell."));
-    } else if (n > 0) {
-        Serial.println(mazeAbort ? F("Return stopped: move went wrong") : F("Return stopped: unexpected wall"));
+    if (mazeMap.goal() == MAZE_NO_CELL) {
+        Serial.println(F("White cell: NOT FOUND - map not saved"));
         printMaze(mazeMap, Serial);
+        return false;
+    }
+    Serial.print(F("Goal G (white cell): (")); Serial.print(mazeMap.xOf(mazeMap.goal()));
+    Serial.print(',');                        Serial.print(mazeMap.yOf(mazeMap.goal()));
+    Serial.print(F(") cell "));               Serial.println(mazeMap.goal());
+    Serial.println(F("Map (North up, start = bottom-left, G = goal, x = not visited):"));
+    printMaze(mazeMap, Serial);
+    printGoalRoute();
+    if (!ok) return false;
+
+    // Exploring may have gone past the white cell to finish the proof: go back to it
+    if (mazeCell != mazeMap.goal()) {
+        int n = planRoute(mazeMap, mazeCell, mazeHeading, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
+        Serial.print(F("Driving to the goal: ")); printRoute(mazeRoute, n, Serial);
+        if (n < 0 || !driveRoute(mazeRoute, n, MAX_DUTY)) {
+            stopMotors();
+            Serial.println(F("Could not reach the goal - map not saved"));
+            return false;
+        }
     }
     stopMotors();
+    Serial.println(F("Stopped on the goal cell."));
+
+    bool saved = mazeSave(mazeMap);
+    Serial.println(saved ? F("Map saved to EEPROM.") : F("EEPROM save FAILED (read-back mismatch)"));
+    return saved;
+}
+
+// Goal run: map from EEPROM, robot placed in the start cell facing North. Drives the shortest
+// known route to the goal and stops there. The map is not changed; an unexpected wall stops it.
+void goalRun() {
+    Serial.println();
+    Serial.println(F("=== GOAL RUN ==="));
+    printMaze(mazeMap, Serial);
+    int n = planRoute(mazeMap, 0, DIR_NORTH, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
+    Serial.print(F("Route start -> G: ")); printRoute(mazeRoute, n, Serial);
+    if (n < 0) {
+        Serial.println(F("No known route to the goal - run the mapping again"));
+        while (true) {}
+    }
+    Serial.println(F("Place the robot in the start cell (bottom-left) facing North, then hand signal."));
+    waitForHandSignal();
+    startOfRun();
+
+    unsigned long start = millis();
+    bool reached = driveRoute(mazeRoute, n, GOAL_RUN_DUTY);
+    stopMotors();
+    if (!reached) {
+        Serial.println(mazeAbort ? F("Goal run stopped: move went wrong")
+                                 : F("Goal run stopped: wall that is not in the map"));
+        return;
+    }
+    Serial.print(F("At the goal in ")); Serial.print((millis() - start) / 1000.0f, 1); Serial.println(F(" s"));
+    if (WHITE_CELL) {
+        bool white = whiteCellHere();
+        Serial.print(F("Floor check: ")); Serial.print(whiteLastReads()); Serial.print('/');
+        Serial.print(WHITE_CELL_READS);
+        Serial.println(white ? F(" white - on the white cell") : F(" white - NOT on the white cell?"));
+    }
+}
+
+// Mapping firmware entry. DIP switch (read at reset):
+//   all off  : saved map -> goal runs; no saved map -> mapping run
+//   SW2 only : goal runs (needs a saved map)
+//   SW1+SW2  : new mapping run (overwrites the saved map)
+//   all on   : erase the saved map, then idle
+// After mapping (or at reset with a saved map) every hand signal starts one goal run.
+void mazeMain() {
+    modeBegin();
+    uint8_t mode = modeReadStable();
+    Serial.print(F("DIP: ")); modePrint(mode);
+
+    if (mode == MODE_ERASE_MAP) {
+        mazeErase();
+        Serial.println(F("Saved map erased. Set the DIP switch back and press reset."));
+        return;
+    }
+    bool haveMap = mazeLoad(mazeMap) && mazeMap.goal() != MAZE_NO_CELL &&
+                   mazeMap.size() == MAZE_SIZE;
+    bool doMap   = mode == MODE_EXPLORE_4X4 || mode == MODE_EXPLORE_FULL || mode == MODE_EXPLORE_9X9 ||
+                   (mode != MODE_SPEED_RUN && !haveMap);
+    Serial.println(haveMap ? F("Saved map found in EEPROM.") : F("No saved map in EEPROM."));
+
+    if (doMap) {
+        if (!exploreMaze()) {
+            Serial.println(F("Mapping failed. Press reset to try again."));
+            return;
+        }
+    } else if (!haveMap) {
+        Serial.println(F("Goal run needs a saved map: map first (DIP all off or SW1+SW2)."));
+        return;
+    }
+    while (true) goalRun();   // one run per hand signal; place the robot on the start each time
 }
 
 // Dead-end test (env:deadend_test). Place the robot in a dead-end cell FACING OUT (open side
@@ -1316,7 +1511,7 @@ void setup() {
     delay(1000);
 
     initEncoders();
-    if (LINE_MODE) lineBegin();
+    if (LINE_MODE || WHITE_CELL) lineBegin();
 
     if (!gyroBegin()) {
         Serial.println("MPU-6050 NOT FOUND: no heading hold, encoder turns");
@@ -1370,7 +1565,7 @@ void loop() {
     if (TUNE_STAGE != 0) { stageRun(); return; }
     if (MAZE_EXPLORE) {   // one mapping run; press reset for another
         static bool done = false;
-        if (!done) { done = true; exploreMaze(); }
+        if (!done) { done = true; mazeMain(); }
         return;
     }
     if (AUTOTUNE_WALLS) return;   // autotune runs once in setup()

@@ -44,7 +44,12 @@ const int BLACK_VALUES[8] = {1022, 1017, 1020, 1019, 1017, 1016, 1018, 1017};
 // Marker cell + line mode (LineFollower library). Maze floor is black. Seen while driving,
 // the special cell is: WHITE strip ~3.5 cm -> BLACK square ~12 cm -> WHITE strip ~3.5 cm
 // -> small black part -> black line starts. Lengths are measured with the encoders.
-#define MARKER_FULL_SENSORS  6       // this many sensors the same colour = a full-width band
+// White special cell (lib/LineFollower/WhiteCell): the cell found becomes the goal in mapping
+#define WHITE_CELL_SENSORS   6       // this many of 8 sensors white = white floor
+#define WHITE_CELL_MOVE_CM   4.0f    // white seen this far in the 2nd half of a move = white cell
+#define WHITE_CELL_FROM_CM   12.5f   // the 2nd half starts here (array is then over the next cell)
+#define WHITE_CELL_READS     5       // readings on the cell centre; more than half white = white
+#define MARKER_FULL_SENSORS  6      // this many sensors the same colour = a full-width band
 #define MARKER_W_MIN_CM      2.0f    // white strip length limits (nominal 3.5 cm)
 #define MARKER_W_MAX_CM      6.0f
 #define MARKER_B_MIN_CM      8.5f    // black square limits (nominal 12; motors 11.5-11.6, hand 9.6-11.0; a false 5.3 was seen)
