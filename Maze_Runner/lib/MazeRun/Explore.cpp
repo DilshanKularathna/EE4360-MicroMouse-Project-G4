@@ -1,0 +1,158 @@
+#include "Explore.h"
+#include "config.h"
+#include "Gyro.h"
+#include "MotorDriver.h"
+#include "WhiteCell.h"
+#include "MazePrint.h"
+#include "MazeStore.h"
+#include "Sensing.h"
+#include "Turns.h"
+#include "StraightMove.h"
+#include "HeadingFix.h"
+#include "MazeNav.h"
+
+uint8_t whiteCell = MAZE_NO_CELL;
+
+// Checks the floor of the cell the robot stands on (IR array) and, if it is white, makes it
+// the goal. Uses the reading on the cell centre and the white seen while driving in.
+void checkWhiteCell() {
+    if (!driveOpt.whiteCheck) return;
+    bool  here   = whiteCellHere();
+    float moveCm = arrivalWhiteCm;
+    arrivalWhiteCm = -1.0f;   // used once: a later sense in this cell (after a turn) has no move
+    bool  white  = here || moveCm >= WHITE_CELL_MOVE_CM;
+
+    Serial.print(F("  floor: centre white reads ")); Serial.print(whiteLastReads());
+    Serial.print('/');                              Serial.print(WHITE_CELL_READS);
+    Serial.print(F(" (")); Serial.print(whiteLastCount()); Serial.print(F("/8 sensors)"));
+    if (moveCm >= 0.0f) { Serial.print(F(", on the way in ")); Serial.print(moveCm, 1); Serial.print(F(" cm")); }
+    Serial.println(white ? F("  -> WHITE") : F(""));
+    if (!white) return;
+
+    if (whiteCell == MAZE_NO_CELL) {
+        whiteCell = mazeCell;
+        mazeMap.setGoal(mazeCell);
+        Serial.print(F("*** WHITE CELL found at (")); Serial.print(mazeMap.xOf(mazeCell));
+        Serial.print(',');                          Serial.print(mazeMap.yOf(mazeCell));
+        Serial.print(F(") cell "));                 Serial.print(mazeCell);
+        Serial.println(F(" -> goal ***"));
+    } else if (whiteCell != mazeCell) {
+        Serial.print(F("  warning: white again at cell ")); Serial.print(mazeCell);
+        Serial.print(F(", goal stays cell "));              Serial.println(whiteCell);
+    }
+}
+
+// Records one side reading. An unsure side reading does not overwrite a side that is
+// already known (e.g. a clear front reading taken in the neighbouring cell).
+static void recordSide(uint8_t dir, float d, bool isSide) {
+    bool wall   = d < (isSide ? WALL_THRESHOLD : FRONT_WALL_CM);
+    bool unsure = isSide && !wall && d < SIDE_UNSURE_CM;
+    if (unsure && mazeMap.isKnown(mazeCell, dir)) {
+        Serial.print(mazeMap.hasWall(mazeCell, dir) ? F(" wall(kept)") : F(" open(kept)"));
+        return;
+    }
+    mazeMap.setWall(mazeCell, dir, wall);
+    Serial.print(wall ? F(" wall") : (unsure ? F(" open?") : F(" open")));
+}
+
+// Robot is stopped on a cell centre: record front, left and right, mark the cell visited.
+void senseCell() {
+    if (gyroReady()) gyroCalibrate(100);   // robot is still: refresh the gyro bias
+    float f, l, r;
+    senseMedian(f, l, r);
+    if (f < FRONT_WALL_CM) {               // wall ahead: square up on it, then read again
+        alignToFrontWall();
+        senseMedian(f, l, r);
+    }
+    Serial.print(F("cell (")); Serial.print(mazeMap.xOf(mazeCell));
+    Serial.print(',');        Serial.print(mazeMap.yOf(mazeCell));
+    Serial.print(F(") facing ")); Serial.print("NESW"[mazeHeading]);
+    Serial.print(F("  F="));   Serial.print(f, 1); recordSide(mazeHeading, f, false);
+    Serial.print(F("  L="));   Serial.print(l, 1); recordSide(dirLeft(mazeHeading), l, true);
+    Serial.print(F("  R="));   Serial.print(r, 1); recordSide(dirRight(mazeHeading), r, true);
+    Serial.println();
+    checkWhiteCell();
+    mazeMap.setVisited(mazeCell);
+}
+
+void printGoalRoute() {
+    int n = planRoute(mazeMap, 0, DIR_NORTH, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
+    Serial.print(F("Route start -> G: ")); printRoute(mazeRoute, n, Serial);
+    Serial.println(shortestRouteProven(mazeMap, 0)
+                       ? F("Shortest route proven")
+                       : F("Shortest route NOT proven (unexplored cells may hold a shorter one)"));
+}
+
+// Mapping run: explore until the white cell is found (and, with mazeOpt.proveShortest, until no
+// unexplored cell can hold a shorter route to it), then drive to the white cell, stop there
+// and save the map to EEPROM. Returns true when a map with a goal was saved.
+bool exploreMaze() {
+    mazeMap.reset(mazeOpt.size);
+    if (!driveOpt.whiteCheck) mazeMap.setGoal(mazeOpt.fixedGoal);   // otherwise the white cell sets it
+    whiteCell      = MAZE_NO_CELL;
+    arrivalWhiteCm = -1.0f;
+
+    Serial.print(F("MAZE MAPPING ")); Serial.print(mazeOpt.size); Serial.print('x'); Serial.println(mazeOpt.size);
+    Serial.println(F("Place the robot in the bottom-left cell, maze ahead and to the right."));
+    waitForHandSignal();
+    startOfRun();
+
+    unsigned long start = millis();
+    uint16_t      moves = 0;
+    bool          ok    = true;
+    while (true) {
+        senseCell();
+        if (mazeMap.goal() != MAZE_NO_CELL &&
+            (!mazeOpt.proveShortest || shortestRouteProven(mazeMap, 0))) break;   // enough is known
+        uint8_t dir;
+        if (!nextExploreDir(mazeMap, mazeCell, mazeHeading, dir)) break;         // nothing left to visit
+        faceDirSquaring(dir);
+        if (!driveOneCell(true)) {
+            if (mazeAbort) { ok = false; break; }
+            continue;                        // wall found after the turn: sense again and re-plan
+        }
+        if (++moves >= 400) {
+            Serial.println(F("STOP: too many moves (sensor or drive problem?)"));
+            ok = false;
+            break;
+        }
+    }
+    stopMotors();
+
+    Serial.println();
+    Serial.println(ok ? F("=== MAPPING DONE ===") : F("=== MAPPING STOPPED ==="));
+    Serial.print(F("moves="));    Serial.print(moves);
+    Serial.print(F(" visited=")); Serial.print(mazeMap.visitedCount());
+    Serial.print('/');            Serial.print(mazeMap.cellCount());
+    Serial.print(F(" time="));    Serial.print((millis() - start) / 1000); Serial.print(F(" s"));
+    Serial.print(F(" heading fix total=")); Serial.print(headingFixTotal, 1); Serial.println(F(" deg"));
+    if (mazeMap.goal() == MAZE_NO_CELL) {
+        Serial.println(F("White cell: NOT FOUND - map not saved"));
+        printMaze(mazeMap, Serial);
+        return false;
+    }
+    Serial.print(F("Goal G (white cell): (")); Serial.print(mazeMap.xOf(mazeMap.goal()));
+    Serial.print(',');                        Serial.print(mazeMap.yOf(mazeMap.goal()));
+    Serial.print(F(") cell "));               Serial.println(mazeMap.goal());
+    Serial.println(F("Map (North up, start = bottom-left, G = goal, x = not visited):"));
+    printMaze(mazeMap, Serial);
+    printGoalRoute();
+    if (!ok) return false;
+
+    // Exploring may have gone past the white cell to finish the proof: go back to it
+    if (mazeCell != mazeMap.goal()) {
+        int n = planRoute(mazeMap, mazeCell, mazeHeading, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
+        Serial.print(F("Driving to the goal: ")); printRoute(mazeRoute, n, Serial);
+        if (n < 0 || !driveRoute(mazeRoute, n)) {
+            stopMotors();
+            Serial.println(F("Could not reach the goal - map not saved"));
+            return false;
+        }
+    }
+    stopMotors();
+    Serial.println(F("Stopped on the goal cell."));
+
+    bool saved = mazeSave(mazeMap);
+    Serial.println(saved ? F("Map saved to EEPROM.") : F("EEPROM save FAILED (read-back mismatch)"));
+    return saved;
+}

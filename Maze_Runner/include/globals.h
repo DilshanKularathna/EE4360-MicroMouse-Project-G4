@@ -2,20 +2,27 @@
 #define GLOBALS_H
 
 #include <Arduino.h>
+#include "config.h"   // TURN_SPEED and the other settings used to come from here too
 
-#define TURN_SPEED 30
-const float MAX_DUTY = 60.0f;
+// Variables shared between libraries and sketches. All defined in lib/MotorDriver/MotorDriver.cpp.
+// (Settings are in config.h.)
 
-extern volatile long leftEncoderCount; // LeftEncodeISR() in MotorDriver.cpp
-extern volatile long rightEncoderCount; // RightEncodeISR() in MotorDriver.cpp
+// --- Wheel encoders (updated in the encoder interrupts) ---
+extern volatile long leftEncoderCount;
+extern volatile long rightEncoderCount;
 
+// --- Robot heading in maze directions (NORTH..WEST), updated by turns ---
+extern int currentHeading;
+
+// --- Legacy: used only inside MotorDriver.cpp (moveDistanceCM) and the old test
+//     Arduino_Test/motor_test/motor_driver_with_gyro.cpp. The maze code uses
+//     frontDist / leftDist / rightDist (Ultrasonic library) instead. ---
 extern float frontDistance;
 extern float leftDistance;
 extern float rightDistance;
-extern int currentHeading;
-extern bool isMovingForward; // MovedistanceCM() in MotorDriver.cpp
+extern bool  isMovingForward;
 extern bool  isTurning;
 extern float lastError;
 extern float integralError;
 
-#endif
+#endif // GLOBALS_H

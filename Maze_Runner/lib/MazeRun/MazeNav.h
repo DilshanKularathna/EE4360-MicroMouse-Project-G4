@@ -1,0 +1,46 @@
+#ifndef MAZE_NAV_H
+#define MAZE_NAV_H
+
+#include <Arduino.h>
+#include "config.h"
+#include "Maze.h"
+#include "MazeSolve.h"
+
+// The robot inside the maze: map, position, heading, facing a direction, centring on walls,
+// driving one cell or a planned route.
+
+// Options for mapping and goal runs. Set by the sketch (from its build flags).
+struct MazeRunOptions {
+    uint8_t             size          = 4;                // cells per side (max 9)
+    uint8_t             fixedGoal     = MAZE_NO_CELL;     // goal when driveOpt.whiteCheck is off
+    bool                proveShortest = true;             // explore until the shortest route is proven
+    bool                deadEndCentre = false;            // no-touch centring at dead ends and the start
+    bool                deadEndSquare = false;            // back into the wall at dead ends (touches)
+    const SpeedProfile *goalSpeed     = &SPEED_FAST;      // speed row for the goal run
+};
+extern MazeRunOptions mazeOpt;
+
+// ---- State ----
+extern Maze    mazeMap;
+extern uint8_t mazeCell;                      // where the robot is
+extern uint8_t mazeHeading;                   // where it faces (North = the way it was placed)
+extern Move    mazeRoute[MAZE_MAX_CELLS];
+extern bool    mazeAbort;                     // a move went wrong: the run stops
+extern float   arrivalWhiteCm;                // white seen driving into this cell (-1 = no move)
+
+// ---- Turning and centring ----
+void faceDir(uint8_t dir);                    // turn to an absolute direction
+void faceDirSquaring(uint8_t dir);            // same, but centre/square at a dead end first
+bool atDeadEnd();
+void centreOnFrontWall(const __FlashStringHelper *name);
+void deadEndCentre(uint8_t exitDir);          // no-touch dead-end centring, ends facing exitDir
+void startCentre();                           // centre on the start cell's back and left walls
+bool squareOnBackWall();                      // back into the wall, reset the gyro (touches)
+void startOfRun();                            // start cell, facing North, gyro zeroed, centred
+
+// ---- Driving ----
+bool driveOneCell(bool updateMap);            // one cell; front checked first
+bool driveStraightCells(uint8_t cells);       // several cells in one move (map not changed)
+bool driveRoute(const Move moves[], int count);
+
+#endif // MAZE_NAV_H

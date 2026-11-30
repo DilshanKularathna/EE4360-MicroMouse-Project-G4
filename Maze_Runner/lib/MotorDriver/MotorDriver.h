@@ -31,11 +31,11 @@ TurnResult turnDegreesWith(float degrees, float kp, int minDuty, int maxDuty);
 extern void (*turnLogHook)(float yaw, float err, int duty);
 
 void resetEncoders();
-void setMotors(int leftSpeed, int rightSpeed);
+void setMotors(float leftSpeed, float rightSpeed);   // duty %, + forward, - backward (0.125 % steps)
 void moveDistanceCM(float distanceCM, int speed);
 void stopMotors();
 void initEncoders();     // call once in setup(): pins + 4x quadrature interrupts
 void leftEncoderISR();
 void rightEncoderISR();
-void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle);
+void setPWM(uint8_t pin, uint32_t freq, float dutyCycle);   // duty % 0-100
 #endif // MOTOR_DRIVER_H

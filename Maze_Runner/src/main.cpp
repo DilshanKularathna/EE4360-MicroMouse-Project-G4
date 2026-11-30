@@ -14,13 +14,6 @@ float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 
 static uint8_t activeMode = MODE_IDLE;
 
-// Waits while keeping the gyro heading up to date.
-static void waitMs(unsigned long ms) {
-    unsigned long start = millis();
-    while (millis() - start < ms)
-        if (gyroReady()) gyroUpdate();
-}
-
 // Motor modes start only after a hand covers the front sensor and is taken away.
 static void waitForHandSignal() {
     Serial.println("Cover the front sensor with your hand, then take it away.");
@@ -47,19 +40,67 @@ static void idleStep() {
 }
 
 // ---------------- Mode: turn test ----------------
+static float plotTarget = 0.0f;   // angle of the turn being plotted (deg)
+static float peakRate   = 0.0f;   // fastest rotation seen in this turn (deg/s)
+
+// Angle worked out from the wheel encoders: a cross-check that does not use the gyro.
+static float encoderAngle() {
+    noInterrupts();
+    long l = leftEncoderCount;
+    long r = rightEncoderCount;
+    interrupts();
+    float ticks90 = (plotTarget > 0) ? TICKS_PER_90_DEG : TICKS_PER_90_LEFT;
+    float deg = 45.0f * (labs(l) + labs(r)) / ticks90;
+    return (plotTarget > 0) ? deg : -deg;
+}
+
+// One Teleplot sample, at most every 20 ms. Kept under 64 bytes (the serial buffer) so
+// printing does not stall the turn loop.
+static void plotTurn(float yaw, int duty) {
+    static unsigned long last = 0;
+    if (millis() - last < 20) return;
+    last = millis();
+    Serial.print(F(">tgt:"));  Serial.println((int)plotTarget);
+    Serial.print(F(">yaw:"));  Serial.println(yaw, 1);
+    Serial.print(F(">enc:"));  Serial.println((int)encoderAngle());
+    Serial.print(F(">rate:")); Serial.println((int)gyroRate());
+    Serial.print(F(">duty:")); Serial.println(duty);
+}
+
+// Called by the turn controller on every loop.
+static void turnPlotHook(float yaw, float err, int duty) {
+    (void)err;
+    if (fabs(gyroRate()) > peakRate) peakRate = fabs(gyroRate());
+    plotTurn(yaw, duty);
+}
+
 static void turnTest() {
     waitForHandSignal();
     if (gyroReady()) gyroCalibrate();
 
     const float turns[] = {90.0f, -90.0f, 180.0f};
+    turnLogHook = turnPlotHook;
     for (uint8_t i = 0; i < 3; i++) {
+        plotTarget = turns[i];
+        peakRate   = 0.0f;
+        float startYaw = gyroYaw();
+
         TurnResult r = turnDegreesWith(turns[i], TURN_KP, TURN_MIN_DUTY, TURN_SPEED);
-        Serial.print("turn ");     Serial.print(turns[i], 0);
-        Serial.print("  error=");  Serial.print(r.finalError, 1);
-        Serial.print("  ms=");     Serial.print(r.timeMs);
+
+        Serial.print("turn ");        Serial.print(turns[i], 0);
+        Serial.print("  error=");     Serial.print(r.finalError, 1);
+        Serial.print("  ms=");        Serial.print(r.timeMs);
+        Serial.print("  encDeg=");    Serial.print(encoderAngle(), 0);
+        Serial.print("  peakRate=");  Serial.print(peakRate, 0);
         Serial.println(r.timedOut ? "  (TIMEOUT)" : "");
-        waitMs(1000);
+
+        unsigned long start = millis();       // keep plotting while the robot rests
+        while (millis() - start < 1000) {
+            if (gyroReady()) gyroUpdate();
+            plotTurn(gyroYaw() - startYaw, 0);
+        }
     }
+    turnLogHook = nullptr;
     Serial.println("Turn test done.");
 }
 
