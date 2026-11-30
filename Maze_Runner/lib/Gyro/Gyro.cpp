@@ -3,7 +3,7 @@
 #include "Gyro.h"
 
 static const uint8_t MPU_ADDR       = 0x68;
-static const float   LSB_PER_DEG_S  = 131.0f;   // range +-250 deg/s
+static const float   LSB_PER_DEG_S  = 32.8f;    // range +-1000 deg/s
 
 static float biasZ = 0.0f;   // deg/s
 static float yaw   = 0.0f;   // deg
@@ -39,7 +39,7 @@ bool gyroBegin() {
     if (Wire.read() != 0x68) return false;
 
     writeReg(0x6B, 0x00);                   // wake up
-    writeReg(0x1B, 0x00);                   // gyro range +-250 deg/s
+    writeReg(0x1B, 0x10);                   // gyro range +-1000 deg/s (turns exceed 250)
     delay(100);
     ready = true;
     return true;
