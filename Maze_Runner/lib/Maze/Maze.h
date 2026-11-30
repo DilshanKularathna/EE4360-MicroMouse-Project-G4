@@ -53,6 +53,7 @@ public:
     uint8_t goal() const          { return d.goal; }
 
     const MazeData &data() const { return d; }
+    void load(const MazeData &src) { d = src; }   // e.g. a map read back from EEPROM
 
 private:
     void record(uint8_t cell, uint8_t dir, bool present);

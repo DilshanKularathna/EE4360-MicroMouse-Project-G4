@@ -6599,3 +6599,1252 @@ moves=25 visited=20/81 time=87 s heading fix total=-5.4 deg
 +---+---+---+---+---+---+---+---+---+
 Route start -> G: no known route
 Shortest route NOT proven
+===== Session 2026-11-30 16:02:54 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  no back wall to centre on - skipped
+  centred on left wall: F=3.4
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+At the goal in 29.9 s
+Floor check: 5/5 white - on the white cell
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  no back wall to centre on - skipped
+  no left wall to centre on - skipped
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+Goal run stopped: move went wrong
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+===== Session 2026-11-30 16:18:07 =====
+Calibrating gyro, keep the robot still...
+Warning: robot moved during gyro calibration
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=2.7
+  centred on left wall: F=2.7
+Front wall - stop, align slowly
+  wall ahead that is not in the map - stopping (map unchanged)
+Goal run stopped: wall that is not in the map
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  no back wall to centre on - skipped
+===== Session 2026-11-30 16:21:07 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=2.7
+  centred on left wall: F=3.0
+Front wall - stop, align slowly
+  wall ahead that is not in the map - stopping (map unchanged)
+Goal run stopped: wall that is not in the map
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  no back wall to centre on - skipped
+  no left wall to centre on - skipped
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+
+| x |       | G |
++ . +   +   +   +
+| x     |   |   |
++---+   +   +   +
+|       |       |
++   +---+   +---+
+|   |       | x |
++---+---+---+---+
+Route start -> G: F1 R F1 L F2 R F1 R F2 L F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+===== Session 2026-11-30 16:26:54 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++   + . + . + . + . + . + . + . + . +
+| G   x : x : x : x : x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+===== Session 2026-11-30 16:28:19 =====
+?*?K/R?Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++   + . + . + . + . + . + . + . + . +
+| G   x : x : x : x : x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=2.3
+  centred on left wall: F=2.7
+At the goal in 0.3 s
+Floor check: 0/5 white - NOT on the white cell?
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++   + . + . + . + . + . + . + . + . +
+| G   x : x : x : x : x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> 3 (explore 4x4)
+Saved map found in EEPROM.
+MAZE MAPPING 9x9
+Place the robot in the bottom-left cell, maze ahead and to the right.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=2.3
+  centred on left wall: F=2.7
+cell (0,0) facing N  F=29.1 open  L=3.5 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors)
+Front wall - stop, align slowly
+cell (0,1) facing N  F=3.0 wall  L=3.5 wall  R=56.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,1) facing E  F=29.4 open  L=3.9 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,1) facing E  F=3.7 wall  L=3.5 wall  R=31.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,0) facing S  F=3.0 wall  L=31.4 open  R=28.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,0) facing W  F=3.0 wall  L=4.1 wall  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=3.3
+  centred on side wall: F=1.6
+cell (2,0) facing E  F=28.7 open  L=30.6 open  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,0) facing E  F=3.7 wall  L=56.4 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,1) facing N  F=28.5 open  L=2.9 wall  R=4.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,2) facing N  F=3.4 wall  L=83.9 open  R=30.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,2) facing E  F=3.3 wall  L=63.7 open  R=55.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,1) facing S  F=28.9 open  L=4.2 wall  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,0) facing S  F=3.3 wall  L=3.2 wall  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=2.7
+  centred on side wall: F=2.3
+cell (4,1) facing N  F=59.4 open  L=3.5 wall  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,2) facing N  F=44.1 open  L=73.9 open  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,3) facing N  F=57.0 open  L=3.5 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,4) facing N  F=57.2 open  L=56.0 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,5) facing N  F=31.5 open  L=3.3 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,6) facing N  F=3.4 wall  L=5.1 wall  R=29.9 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (5,6) facing E  F=3.0 wall  L=6.0 wall  R=28.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (5,5) facing S  F=3.7 wall  L=85.6 open  R=0.3 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,5) facing E  F=57.8 open  L=5.5 wall  R=28.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,5) facing E  F=32.9 open  L=5.7 wall  R=0.3 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (8,5) facing E  F=3.3 wall  L=32.4 open  R=-0.0 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (8,6) facing N  F=3.3 wall  L=58.3 open  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,6) facing W  F=30.7 open  L=5.0 wall  R=29.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,6) facing W  F=3.7 wall  L=5.8 wall  R=27.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,7) facing N  F=3.0 wall  L=94.1 open  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,7) facing W  F=83.4 open  L=2.8 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,7) facing W  F=56.5 open  L=3.3 wall  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,7) facing W  F=29.6 open  L=3.0 wall  R=31.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,7) facing W  F=4.0 wall  L=29.8 open  R=30.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,8) facing N  F=4.0 wall  L=38.1 open  R=29.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,8) facing E  F=3.0 wall  L=3.6 wall  R=30.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,8) facing W  F=50.4 open  L=39.9 open  R=4.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,8) facing W  F=29.1 open  L=29.4 open  R=5.2 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (0,8) facing W  F=3.0 wall  L=29.5 open  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (0,7) facing S  F=2.7 wall  L=29.7 open  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,7) facing E  F=4.0 wall  L=29.4 open  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,8) facing N  F=2.7 wall  L=29.4 open  R=48.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,8) facing E  F=31.1 open  L=4.2 wall  R=34.9 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,7) facing S  F=28.8 open  L=65.9 open  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,6) facing S  F=3.7 wall  L=29.2 open  R=31.8 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,6) facing W  F=3.4 wall  L=30.9 open  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,5) facing S  F=3.7 wall  L=56.3 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+
+=== MAPPING STOPPED ===
+moves=44 visited=38/81 time=136 s heading fix total=-13.1 deg
+White cell: NOT FOUND - map not saved
++---+---+---+---+---+---+---+---+---+
+|               | x : x : x : x : x |
++   +   +   +   +---+---+---+ . + . +
+|       |                   | x : x |
++---+---+   +---+---+---+   +   +---+
+| x |         x |       |           |
++ . +   +---+ . +   +   +---+---+   +
+| x |     x : x |   |               |
++ . +---+ . + . +   +---+   +---+---+
+| x : x : x : x     | x : x : x : x |
++ . + . + . + . +   + . + . + . + . +
+| x : x : x : x |   | x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Mapping failed. Press reset to try again.
+===== Session 2026-11-30 16:33:18 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> 3 (explore 4x4)
+Saved map found in EEPROM.
+MAZE MAPPING 9x9
+Place the robot in the bottom-left cell, maze ahead and to the right.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=2.0
+  centred on left wall: F=2.7
+cell (0,0) facing N  F=29.3 open  L=4.4 wall  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors)
+Front wall - stop, align slowly
+cell (0,1) facing N  F=3.7 wall  L=3.1 wall  R=55.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,1) facing E  F=29.6 open  L=3.9 wall  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,1) facing E  F=4.7 wall  L=3.9 wall  R=30.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,0) facing S  F=2.7 wall  L=30.6 open  R=30.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,0) facing W  F=3.3 wall  L=3.3 wall  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=2.7
+  centred on side wall: F=3.0
+cell (2,0) facing E  F=30.4 open  L=29.6 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,0) facing E  F=3.0 wall  L=56.1 open  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,1) facing N  F=28.7 open  L=2.9 wall  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,2) facing N  F=3.0 wall  L=68.7 open  R=30.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,2) facing E  F=2.7 wall  L=61.2 open  R=36.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,1) facing S  F=29.7 open  L=2.5 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,0) facing S  F=3.3 wall  L=2.4 wall  R=5.2 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=3.7
+  centred on side wall: F=2.7
+cell (4,1) facing N  F=58.8 open  L=2.2 wall  R=4.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+
+=== MAPPING STOPPED ===
+moves=13 visited=12/81 time=45 s heading fix total=4.0 deg
+White cell: NOT FOUND - map not saved
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Mapping failed. Press reset to try again.
+===== Session 2026-11-30 16:42:19 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+---+
+| x : x : x : x |   |               |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x     | x |         G |
++ . + . + . + . +   + . +---+---+---+
+| x : x : x : x |   | x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F1 R F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=3.0
+  centred on left wall: F=3.0
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+At the goal in 42.1 s
+Floor check: 5/5 white - on the white cell
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+---+
+| x : x : x : x |   |               |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x     | x |         G |
++ . + . + . + . +   + . +---+---+---+
+| x : x : x : x |   | x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F1 R F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  no back wall to centre on - skipped
+  no left wall to centre on - skipped
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+Goal run stopped: move went wrong
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+---+
+| x : x : x : x |   |               |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x     | x |         G |
++ . + . + . + . +   + . +---+---+---+
+| x : x : x : x |   | x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F1 R F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+===== Session 2026-11-30 17:12:33 =====
+
+=== Line mode test ===
+Commands: v=view  g=follow  m=marker run  l=line mode  f=full (marker + line)
+===== Session 2026-11-30 17:19:02 =====
+
+=== Line mode test ===
+Commands: v=view  g=follow  m=marker run  l=line mode  f=full (marker + line)
+
+=== Line mode test ===
+Commands: v=view  g=follow  m=marker run  l=line mode  f=full (marker + line)
+===== Session 2026-11-30 17:20:31 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> 3 (explore 4x4)
+Saved map found in EEPROM.
+MAZE MAPPING 9x9
+Place the robot in the bottom-left cell, maze ahead and to the right.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=2.7
+  centred on left wall: F=2.7
+cell (0,0) facing N  F=29.0 open  L=3.9 wall  R=1.7 wall
+  floor: centre white reads 0/5 (1/8 sensors)
+Front wall - stop, align slowly
+cell (0,1) facing N  F=3.0 wall  L=5.1 wall  R=55.2 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,1) facing E  F=28.9 open  L=4.2 wall  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,1) facing E  F=2.3 wall  L=4.2 wall  R=29.9 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,0) facing S  F=3.4 wall  L=30.6 open  R=29.8 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,0) facing W  F=2.7 wall  L=3.0 wall  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=2.7
+  centred on side wall: F=3.3
+cell (2,0) facing E  F=29.6 open  L=29.9 open  R=3.1 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,0) facing E  F=3.3 wall  L=55.3 open  R=4.8 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+cell (3,1) facing N  F=28.2 open  L=2.2 wall  R=4.5 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,2) facing N  F=3.3 wall  L=82.4 open  R=31.2 open
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,2) facing E  F=3.7 wall  L=45.0 open  R=55.3 open
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+cell (4,1) facing S  F=28.0 open  L=4.1 wall  R=4.1 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,0) facing S  F=3.7 wall  L=37.6 open  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,0) facing E  F=27.8 open  L=28.6 open  R=5.6 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,0) facing E  F=3.0 wall  L=56.0 open  R=3.4 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+cell (6,1) facing N  F=28.2 open  L=3.0 wall  R=3.1 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,2) facing N  F=2.7 wall  L=29.6 open  R=55.1 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,2) facing E  F=28.9 open  L=31.8 open  R=55.0 open
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,2) facing E  F=3.7 wall  L=4.6 wall  R=55.3 open
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+cell (8,1) facing S  F=28.7 open  L=3.9 wall  R=3.8 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,0) facing S  F=3.0 wall  L=4.0 wall  R=2.7 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=2.7
+  centred on side wall: F=2.0
+cell (8,1) facing N  F=28.6 open  L=3.4 wall  R=3.8 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,2) facing N  F=3.7 wall  L=36.8 open  R=3.4 wall
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+cell (7,2) facing W  F=54.6 open  L=42.6 open  R=29.6 open
+  floor: centre white reads 0/5 (1/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+
+=== MAPPING STOPPED ===
+moves=23 visited=20/81 time=74 s heading fix total=-2.1 deg
+White cell: NOT FOUND - map not saved
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . +---+   + . +---+   +---+
+| x : x : x         | x             |
++---+---+---+   +   + . +   +   +   +
+|           |   |   | x |   | x |   |
++   +---+   +   +   +   +   + . +   +
+|   |           |           | x |   |
++---+---+---+---+---+---+---+---+---+
+Mapping failed. Press reset to try again.
+===== Session 2026-11-30 17:23:36 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> 3 (explore 4x4)
+Saved map found in EEPROM.
+MAZE MAPPING 9x9
+Place the robot in the bottom-left cell, maze ahead and to the right.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=3.0
+  centred on left wall: F=2.7
+cell (0,0) facing N  F=28.8 open  L=3.4 wall  R=3.1 wall
+  floor: centre white reads 0/5 (1/8 sensors)
+Front wall - stop, align slowly
+cell (0,1) facing N  F=3.7 wall  L=3.5 wall  R=55.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,1) facing E  F=29.2 open  L=3.4 wall  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,1) facing E  F=3.3 wall  L=4.2 wall  R=30.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,0) facing S  F=2.7 wall  L=33.0 open  R=27.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,0) facing W  F=3.3 wall  L=4.4 wall  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=3.0
+  centred on side wall: F=2.0
+cell (2,0) facing E  F=29.6 open  L=30.5 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,0) facing E  F=4.4 wall  L=57.1 open  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,1) facing N  F=28.8 open  L=3.7 wall  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,2) facing N  F=3.7 wall  L=73.7 open  R=30.1 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,2) facing E  F=3.0 wall  L=64.0 open  R=54.1 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,1) facing S  F=28.3 open  L=5.0 wall  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,0) facing S  F=3.0 wall  L=38.9 open  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,0) facing E  F=29.0 open  L=29.5 open  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,0) facing E  F=3.0 wall  L=56.7 open  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,1) facing N  F=29.6 open  L=2.6 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,2) facing N  F=3.0 wall  L=29.4 open  R=48.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,2) facing E  F=29.9 open  L=30.0 open  R=55.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,2) facing E  F=4.4 wall  L=3.5 wall  R=55.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (8,1) facing S  F=29.0 open  L=3.3 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,0) facing S  F=4.0 wall  L=2.8 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=2.7
+  centred on side wall: F=2.3
+cell (8,1) facing N  F=28.6 open  L=2.7 wall  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,2) facing N  F=3.3 wall  L=40.3 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,2) facing W  F=53.9 open  L=41.1 open  R=31.2 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (7,3) facing N  F=2.7 wall  L=65.1 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,3) facing W  F=55.0 open  L=3.0 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,3) facing W  F=29.1 open  L=30.0 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,3) facing W  F=3.7 wall  L=83.6 open  R=59.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,4) facing N  F=56.1 open  L=32.0 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,5) facing N  F=30.4 open  L=3.3 wall  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,6) facing N  F=3.3 wall  L=4.1 wall  R=31.2 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (5,6) facing E  F=3.3 wall  L=4.6 wall  R=29.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (5,5) facing S  F=2.7 wall  L=83.1 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,5) facing E  F=54.9 open  L=2.9 wall  R=31.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,5) facing E  F=28.6 open  L=3.7 wall  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,5) facing E  F=3.0 wall  L=29.7 open  R=4.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,6) facing N  F=3.7 wall  L=54.7 open  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,6) facing W  F=27.5 open  L=1.7 wall  R=31.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,6) facing W  F=2.7 wall  L=3.1 wall  R=30.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,7) facing N  F=3.4 wall  L=59.7 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,7) facing W  F=58.3 open  L=2.1 wall  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,7) facing W  F=55.7 open  L=1.8 wall  R=31.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,7) facing W  F=29.6 open  L=1.7 wall  R=32.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,7) facing W  F=3.7 wall  L=57.6 open  R=5.2 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,6) facing S  F=80.7 open  L=27.2 open  R=33.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,5) facing S  F=53.5 open  L=25.4 open  R=34.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,4) facing S  F=32.4 open  L=44.9 open  R=56.2 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,3) facing S  F=4.7 wall  L=14.3 open?  R=48.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,3) facing W  F=44.5 open  L=2.0 wall  R=31.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (0,3) facing W  F=19.0 open  L=28.0 open  R=5.9 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  wall ahead after all - map corrected, not moving
+cell (0,3) facing S  F=32.4 open  L=27.2 open  R=13.2 wall(kept)
+  floor: centre white reads 0/5 (0/8 sensors)
+  wall ahead after all - map corrected, not moving
+cell (0,3) facing S  F=3.7 wall  L=26.2 open  R=7.1 wall
+  floor: centre white reads 0/5 (0/8 sensors)
+cell (1,3) facing E  F=80.8 open  L=48.5 open  R=24.2 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+
+=== MAPPING STOPPED ===
+moves=50 visited=46/81 time=159 s heading fix total=8.0 deg
+White cell: NOT FOUND - map not saved
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . +---+   +   +---+---+ . + . +
+| x : x |                   | x : x |
++ . + . +   +---+---+---+   +   +---+
+| x : x       x |       |           |
++ . + . +   + . +   +   +---+---+   +
+| x : x       x |   |               |
++ . + . +   + . +   +---+   +---+---+
+| x : x       x     | x : x : x : x |
++---+   +   + . +   +---+---+---+ . +
+|             x |               | x |
++---+   +---+---+   +   +---+   +---+
+| x : x : x         | x             |
++---+---+---+   +   + . +   +   +   +
+|           |   |   | x |   | x |   |
++   +---+   +   +   +   +   + . +   +
+|   |           |           | x |   |
++---+---+---+---+---+---+---+---+---+
+Mapping failed. Press reset to try again.
+===== Session 2026-11-30 17:28:05 =====
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+---+
+| x : x : x : x |   |               |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x     | x |         G |
++ . + . + . + . +   + . +---+---+---+
+| x : x : x : x |   | x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F1 R F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=off SW2=off SW3=off SW4=off -> 0 (idle)
+Saved map found in EEPROM.
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+---+
+| x : x : x : x |   |               |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x     | x |         G |
++ . + . + . + . +   + . +---+---+---+
+| x : x : x : x |   | x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F1 R F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=3.0
+  centred on left wall: F=2.3
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+Front wall - stop, align slowly
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+Goal run stopped: move went wrong
+
+=== GOAL RUN ===
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+---+
+| x : x : x : x |   |               |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x     | x |         G |
++ . + . + . + . +   + . +---+---+---+
+| x : x : x : x |   | x : x : x : x |
++ . + . + . +---+   + . + . + . + . +
+| x : x : x         | x : x : x : x |
++---+---+---+   +   + . + . + . + . +
+|           |   |   | x : x : x : x |
++   +---+   +   +   + . + . + . + . +
+|   |           |   | x : x : x : x |
++---+---+---+---+---+---+---+---+---+
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F1 R F1 L F2 
+Place the robot in the start cell (bottom-left) facing North, then hand signal.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Calibrating gyro, keep the robot still...
+========================================
+WALL FOLLOWER - READY
+Auto start in 3 seconds...
+Priority: Left -> Right -> Front
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> 3 (explore 4x4)
+Saved map found in EEPROM.
+MAZE MAPPING 9x9
+Place the robot in the bottom-left cell, maze ahead and to the right.
+Centre the robot in cell 1, then cover the front sensor with your hand and take it away.
+Hand seen - take it away.
+Starting in 3 s. Keep clear and do not touch the robot.
+Start: centring on the back and left walls (no touch)
+  centred on back wall: F=2.7
+  centred on left wall: F=2.7
+cell (0,0) facing N  F=29.6 open  L=3.3 wall  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors)
+Front wall - stop, align slowly
+cell (0,1) facing N  F=3.0 wall  L=4.4 wall  R=55.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,1) facing E  F=29.0 open  L=4.2 wall  R=2.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,1) facing E  F=3.7 wall  L=4.9 wall  R=29.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,0) facing S  F=3.7 wall  L=29.9 open  R=28.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,0) facing W  F=3.4 wall  L=4.8 wall  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=3.0
+  centred on side wall: F=2.3
+cell (2,0) facing E  F=29.0 open  L=32.0 open  R=2.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,0) facing E  F=2.7 wall  L=58.4 open  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,1) facing N  F=29.9 open  L=4.6 wall  R=2.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,2) facing N  F=3.3 wall  L=69.8 open  R=29.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,2) facing E  F=3.7 wall  L=46.5 open  R=52.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,1) facing S  F=25.8 open  L=5.7 wall  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,0) facing S  F=3.7 wall  L=39.0 open  R=1.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,0) facing E  F=29.6 open  L=31.5 open  R=2.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,0) facing E  F=4.0 wall  L=58.9 open  R=-0.0 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,1) facing N  F=31.3 open  L=4.4 wall  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,2) facing N  F=3.0 wall  L=32.0 open  R=54.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,2) facing E  F=28.7 open  L=33.2 open  R=34.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,2) facing E  F=2.3 wall  L=7.0 wall  R=52.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (8,1) facing S  F=27.0 open  L=5.0 wall  R=1.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,0) facing S  F=3.3 wall  L=5.0 wall  R=1.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=3.0
+  centred on side wall: F=2.3
+cell (8,1) facing N  F=28.6 open  L=4.3 wall  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,2) facing N  F=3.4 wall  L=36.3 open  R=1.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,2) facing W  F=54.8 open  L=43.6 open  R=29.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (7,3) facing N  F=3.7 wall  L=86.6 open  R=1.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,3) facing W  F=57.2 open  L=5.1 wall  R=1.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,3) facing W  F=31.6 open  L=32.5 open  R=0.3 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,3) facing W  F=3.0 wall  L=37.5 open  R=51.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,4) facing N  F=53.1 open  L=59.2 open  R=0.3 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,5) facing N  F=26.7 open  L=5.7 wall  R=1.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (4,6) facing N  F=2.3 wall  L=5.6 wall  R=29.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (5,6) facing E  F=3.7 wall  L=4.7 wall  R=29.3 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (5,5) facing S  F=2.7 wall  L=44.1 open  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (6,5) facing E  F=53.5 open  L=2.8 wall  R=31.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,5) facing E  F=28.2 open  L=2.9 wall  R=4.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,5) facing E  F=2.3 wall  L=28.8 open  R=5.6 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (8,6) facing N  F=2.7 wall  L=33.3 open  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (7,6) facing W  F=27.6 open  L=2.9 wall  R=30.7 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,6) facing W  F=3.0 wall  L=3.3 wall  R=30.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (6,7) facing N  F=3.4 wall  L=63.2 open  R=2.7 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (5,7) facing W  F=57.8 open  L=3.8 wall  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,7) facing W  F=36.0 open  L=4.8 wall  R=28.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,7) facing W  F=31.4 open  L=5.0 wall  R=28.2 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,7) facing W  F=4.0 wall  L=30.3 open  R=3.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,6) facing S  F=3.7 wall  L=1.6 wall  R=32.1 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,6) facing W  F=3.3 wall  L=29.0 open  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (1,5) facing S  F=3.7 wall  L=40.1 open  R=6.3 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,5) facing E  F=27.2 open  L=0.8 wall  R=35.9 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,5) facing E  F=2.7 wall  L=27.3 open  R=6.3 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,6) facing N  F=2.3 wall  L=1.6 wall  R=5.6 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=2.3
+  centred on side wall: F=3.0
+Front wall - stop, align slowly
+cell (3,5) facing S  F=2.7 wall  L=1.8 wall  R=35.2 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,5) facing W  F=30.4 open  L=55.1 open  R=5.6 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,4) facing S  F=27.0 open  L=54.7 open  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (2,3) facing S  F=3.0 wall  L=2.4 wall  R=57.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,3) facing W  F=31.6 open  L=2.6 wall  R=31.8 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (0,3) facing W  F=3.3 wall  L=29.2 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (0,2) facing S  F=2.7 wall  L=27.6 open  R=5.2 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (1,2) facing E  F=57.8 open  L=3.2 wall  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (2,2) facing E  F=56.2 open  L=3.6 wall  R=3.4 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,2) facing E  F=30.7 open  L=4.2 wall  R=55.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,2) facing E  F=3.3 wall  L=65.7 open  R=55.5 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,3) facing N  F=57.5 open  L=3.8 wall  R=83.0 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,4) facing N  F=57.0 open  L=56.4 open  R=3.1 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (3,4) facing W  F=28.7 open  L=28.3 open  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+Front wall - stop, align slowly
+cell (3,3) facing S  F=3.0 wall  L=0.5 wall  R=4.8 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+  dead end: centring on the end wall and a side wall (no touch)
+  centred on end wall: F=2.0
+  centred on side wall: F=3.0
+cell (3,4) facing N  F=3.3 wall  L=27.8 open  R=32.6 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,4) facing E  F=4.0 wall  L=35.0 open  R=37.4 open
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+cell (4,3) facing S  F=85.9 open  L=68.0 open  R=4.5 wall
+  floor: centre white reads 0/5 (0/8 sensors), on the way in 0.0 cm
+STOP: move timed out or ended far off course (stuck or hit a wall?)
+
+=== MAPPING STOPPED ===
+moves=67 visited=55/81 time=210 s heading fix total=-8.3 deg
+White cell: NOT FOUND - map not saved
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . +---+   +   +---+---+ . + . +
+| x : x |                   | x : x |
++ . +---+   +---+---+---+   +   +---+
+| x |       |   |       |           |
++ . +   +---+   +   +   +---+---+   +
+| x |           |   |               |
++ . +---+   +---+   +---+   +---+---+
+| x : x |           | x : x : x : x |
++---+   +   +   +   +---+---+---+ . +
+|           |   |               | x |
++   +---+---+---+   +   +---+   +---+
+|                   | x             |
++---+---+---+   +   + . +   +   +   +
+|           |   |   | x |   | x |   |
++   +---+   +   +   +   +   + . +   +
+|   |           |           | x |   |
++---+---+---+---+---+---+---+---+---+
+Mapping failed. Press reset to try again.
