@@ -13,6 +13,10 @@
 const uint8_t MAZE_MAX_SIZE    = 9;
 const uint8_t MAZE_MAX_CELLS   = MAZE_MAX_SIZE * MAZE_MAX_SIZE;
 const uint8_t MAZE_NO_CELL     = 255;
+const uint8_t MAZE_MASK_BYTES  = (MAZE_MAX_CELLS + 7) / 8;   // one bit per cell
+
+inline void maskSet(uint8_t mask[], uint8_t cell)       { mask[cell / 8] |= (1 << (cell % 8)); }
+inline bool maskHas(const uint8_t mask[], uint8_t cell) { return mask[cell / 8] & (1 << (cell % 8)); }
 
 enum MazeDir : uint8_t { DIR_NORTH = 0, DIR_EAST = 1, DIR_SOUTH = 2, DIR_WEST = 3 };
 
@@ -25,7 +29,7 @@ struct MazeData {
     uint8_t size;
     uint8_t goal;                       // cell index, or MAZE_NO_CELL
     uint8_t walls[MAZE_MAX_CELLS];      // bits 0-3: wall present, bits 4-7: side has been sensed
-    uint8_t visited[(MAZE_MAX_CELLS + 7) / 8];
+    uint8_t visited[MAZE_MASK_BYTES];
 };
 
 class Maze {

@@ -12,6 +12,7 @@
 #include "MazeNav.h"
 
 uint8_t whiteCell = MAZE_NO_CELL;
+static unsigned long exploreStartMs = 0;   // TEMP (testing): mapping start, for the time to the goal
 
 // Checks the floor of the cell the robot stands on (IR array) and, if it is white, makes it
 // the goal. Uses the reading on the cell centre and the white seen while driving in.
@@ -36,6 +37,9 @@ void checkWhiteCell() {
         Serial.print(',');                          Serial.print(mazeMap.yOf(mazeCell));
         Serial.print(F(") cell "));                 Serial.print(mazeCell);
         Serial.println(F(" -> goal ***"));
+        // TEMP (testing): time from the start of mapping to finding the goal
+        Serial.print(F("*** TIME TO GOAL: ")); Serial.print((millis() - exploreStartMs) / 1000.0f, 1);
+        Serial.println(F(" s ***"));
     } else if (whiteCell != mazeCell) {
         Serial.print(F("  warning: white again at cell ")); Serial.print(mazeCell);
         Serial.print(F(", goal stays cell "));              Serial.println(whiteCell);
@@ -75,17 +79,29 @@ void senseCell() {
     mazeMap.setVisited(mazeCell);
 }
 
-void printGoalRoute() {
-    int n = planRoute(mazeMap, 0, DIR_NORTH, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
+int planGoalRoute() {
+    int n = planRoute(mazeMap, 0, DIR_NORTH, mazeMap.goal(), mazeOpt.routeCost, mazeRoute, MAZE_MAX_CELLS);
     Serial.print(F("Route start -> G: ")); printRoute(mazeRoute, n, Serial);
-    Serial.println(shortestRouteProven(mazeMap, 0)
-                       ? F("Shortest route proven")
-                       : F("Shortest route NOT proven (unexplored cells may hold a shorter one)"));
+    if (n >= 0) {
+        uint16_t t = routeTime(mazeMap, 0, DIR_NORTH, mazeMap.goal(), true, mazeOpt.routeCost);
+        Serial.print(F("Estimated time (ROUTE_* in config.h): "));
+        Serial.print(t / 100.0f, 1); Serial.println(F(" s"));
+    }
+    return n;
+}
+
+void printGoalRoute() {
+    planGoalRoute();
+    Serial.println(fastestRouteProven(mazeMap, 0, DIR_NORTH, mazeOpt.routeCost)
+                       ? F("Fastest route proven")
+                       : F("Fastest route NOT proven (unexplored cells may hold a faster one)"));
 }
 
 // Mapping run: explore until the white cell is found (and, with mazeOpt.proveShortest, until no
-// unexplored cell can hold a shorter route to it), then drive to the white cell, stop there
+// unexplored cell can hold a faster route to it), then drive to the white cell, stop there
 // and save the map to EEPROM. Returns true when a map with a goal was saved.
+// Before the goal is known every unvisited cell is a target; after that only the cells a
+// faster route could still pass through (usefulUnvisited).
 bool exploreMaze() {
     mazeMap.reset(mazeOpt.size);
     if (!driveOpt.whiteCheck) mazeMap.setGoal(mazeOpt.fixedGoal);   // otherwise the white cell sets it
@@ -98,14 +114,22 @@ bool exploreMaze() {
     startOfRun();
 
     unsigned long start = millis();
+    exploreStartMs      = start;   // TEMP (testing)
     uint16_t      moves = 0;
     bool          ok    = true;
     while (true) {
         senseCell();
-        if (mazeMap.goal() != MAZE_NO_CELL &&
-            (!mazeOpt.proveShortest || shortestRouteProven(mazeMap, 0))) break;   // enough is known
+        uint8_t        useful[MAZE_MASK_BYTES];
+        const uint8_t *targets = nullptr;                                  // nullptr = every unvisited cell
+        if (mazeMap.goal() != MAZE_NO_CELL) {
+            if (!mazeOpt.proveShortest) break;                             // goal found: enough
+            uint8_t left = usefulUnvisited(mazeMap, 0, DIR_NORTH, mazeOpt.routeCost, useful);
+            if (left == 0) break;                                          // fastest route proven
+            Serial.print(F("  cells that could still give a faster route: ")); Serial.println(left);
+            targets = useful;
+        }
         uint8_t dir;
-        if (!nextExploreDir(mazeMap, mazeCell, mazeHeading, dir)) break;         // nothing left to visit
+        if (!nextExploreDir(mazeMap, mazeCell, mazeHeading, dir, targets)) break;   // nothing left to visit
         faceDirSquaring(dir);
         if (!driveOneCell(true)) {
             if (mazeAbort) { ok = false; break; }
@@ -141,7 +165,8 @@ bool exploreMaze() {
 
     // Exploring may have gone past the white cell to finish the proof: go back to it
     if (mazeCell != mazeMap.goal()) {
-        int n = planRoute(mazeMap, mazeCell, mazeHeading, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
+        int n = planRoute(mazeMap, mazeCell, mazeHeading, mazeMap.goal(), mazeOpt.routeCost,
+                          mazeRoute, MAZE_MAX_CELLS);
         Serial.print(F("Driving to the goal: ")); printRoute(mazeRoute, n, Serial);
         if (n < 0 || !driveRoute(mazeRoute, n)) {
             stopMotors();

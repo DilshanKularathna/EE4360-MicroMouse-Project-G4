@@ -77,9 +77,10 @@ float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 #ifndef WHITE_CELL
 #define WHITE_CELL (MAZE_EXPLORE && TUNE_STAGE == 0)
 #endif
-// 1 = keep exploring after the white cell is found until no unexplored cell can hold a shorter
-// route to it (the goal run is then the true shortest path); then drive back to it and stop.
-// 0 = stop the moment the white cell is found (the goal run uses the shortest KNOWN route).
+// 1 = keep exploring after the white cell is found, but only the cells that could still hold a
+// faster route to it (time model: ROUTE_* in config.h), until the goal run is proven fastest;
+// then drive back to it and stop.
+// 0 = stop the moment the white cell is found (the goal run uses the fastest KNOWN route).
 #ifndef MAP_PROVE_SHORTEST
 #define MAP_PROVE_SHORTEST 1
 #endif

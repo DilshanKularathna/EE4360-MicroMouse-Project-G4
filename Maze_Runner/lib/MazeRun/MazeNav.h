@@ -13,7 +13,8 @@
 struct MazeRunOptions {
     uint8_t             size          = 4;                // cells per side (max 9)
     uint8_t             fixedGoal     = MAZE_NO_CELL;     // goal when driveOpt.whiteCheck is off
-    bool                proveShortest = true;             // explore until the shortest route is proven
+    bool                proveShortest = true;             // explore until the fastest route is proven
+    RouteCost           routeCost     = {ROUTE_CELL_TIME, ROUTE_TURN90_TIME, ROUTE_TURN180_TIME};
     bool                deadEndCentre = false;            // no-touch centring at dead ends and the start
     bool                deadEndSquare = false;            // back into the wall at dead ends (touches)
     const SpeedProfile *goalSpeed     = &SPEED_FAST;      // speed row for the goal run

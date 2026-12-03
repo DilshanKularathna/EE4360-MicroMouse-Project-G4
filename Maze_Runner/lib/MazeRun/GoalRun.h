@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-// Goal run (shortest route from the start cell to the saved goal) and the mapping-firmware
+// Goal run (fastest route from the start cell to the saved goal) and the mapping-firmware
 // entry point that picks mapping or goal runs from the DIP switch and the saved map.
 
 void goalRun();    // one goal run: waits for the hand signal, drives, stops on the goal
