@@ -40,11 +40,11 @@ void Maze::setWall(uint8_t cell, uint8_t dir, bool present) {
 }
 
 void Maze::setVisited(uint8_t cell) {
-    d.visited[cell / 8] |= (1 << (cell % 8));
+    maskSet(d.visited, cell);
 }
 
 bool Maze::isVisited(uint8_t cell) const {
-    return d.visited[cell / 8] & (1 << (cell % 8));
+    return maskHas(d.visited, cell);
 }
 
 uint8_t Maze::visitedCount() const {

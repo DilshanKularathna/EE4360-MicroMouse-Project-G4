@@ -8,10 +8,17 @@
 #include "HeadingFix.h"
 #include "MazeNav.h"
 
+// Row used by the fast tuning stages (TUNE_SPEED=1). Build flag -DTUNE_FAST_ROW=SPEED_FAST3 etc.
+#ifndef TUNE_FAST_ROW
+#define TUNE_FAST_ROW SPEED_FAST
+#endif
+#define TUNE_STR2(x) #x
+#define TUNE_STR(x)  TUNE_STR2(x)
+
 void printStageHeader(uint8_t stage, uint8_t cells, bool fast) {
-    useSpeed(fast ? SPEED_FAST : SPEED_EXPLORE);
+    useSpeed(fast ? TUNE_FAST_ROW : SPEED_EXPLORE);
     Serial.print(F("TUNE STAGE "));     Serial.print(stage);
-    Serial.print(fast ? F("  SPEED_FAST") : F("  SPEED_EXPLORE"));
+    Serial.print(fast ? F("  " TUNE_STR(TUNE_FAST_ROW)) : F("  SPEED_EXPLORE"));
     Serial.print(F("  duty="));         Serial.print(activeSpeed->topDuty, 0);
     Serial.print(F("  cells="));        Serial.print(cells);
     Serial.print(F("  ticks/cell="));   Serial.print(TICKS_PER_CELL_25CM, 0);

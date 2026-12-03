@@ -10,14 +10,13 @@
 #include "MazeNav.h"
 #include "Explore.h"
 
-// Goal run: map from EEPROM, robot placed in the start cell facing North. Drives the shortest
+// Goal run: map from EEPROM, robot placed in the start cell facing North. Drives the fastest
 // known route to the goal and stops there. The map is not changed; an unexpected wall stops it.
 void goalRun() {
     Serial.println();
     Serial.println(F("=== GOAL RUN ==="));
     printMaze(mazeMap, Serial);
-    int n = planRoute(mazeMap, 0, DIR_NORTH, mazeMap.goal(), mazeRoute, MAZE_MAX_CELLS);
-    Serial.print(F("Route start -> G: ")); printRoute(mazeRoute, n, Serial);
+    int n = planGoalRoute();
     if (n < 0) {
         Serial.println(F("No known route to the goal - run the mapping again"));
         while (true) {}

@@ -146,6 +146,13 @@ struct SpeedProfile {
 const SpeedProfile SPEED_EXPLORE = {35.0f, 2.0f, 0.0f,  1.5f,   10.0f,  1.0f, -1.5f, 150.0f, 5.0f, 5.0f};
 // NOT tuned yet - starting values. Tune with tune3_gyro_fast, then tune4_walls_fast:
 const SpeedProfile SPEED_FAST    = {60.0f, 2.0f, 0.03f, 0.8f,    6.0f,  1.0f, -1.5f, 400.0f, 12.0f, 8.0f};
+// NOT tuned yet - one step above SPEED_FAST (longer ramp/decel, softer wall steering).
+// Goal run with it: env:maze_speed2 (uses the saved map).
+const SpeedProfile SPEED_FAST2   = {70.0f, 2.0f, 0.04f, 0.6f,    5.0f,  1.0f, -1.5f, 500.0f, 16.0f, 9.0f};
+// NOT tuned yet - 80 and 90 for finding the top speed (env:maze_speed3, env:maze_speed4).
+// Keep topDuty + steerMax <= 100, or the faster wheel clips at 100 and steering is lost.
+const SpeedProfile SPEED_FAST3   = {80.0f, 2.0f, 0.05f, 1.0f,    4.5f,  2.5f, -1.5f, 800.0f, 22.0f, 10.0f};
+const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1.5f, 700.0f, 24.0f, 10.0f};
 
 // --- Speed profile shared by all rows: softer start and stop = smaller gyro spikes ---
 #define MOVE_PROFILE     1       // 1 = on, 0 = old behaviour (full duty at once, slam stop)
@@ -236,6 +243,18 @@ const SpeedProfile SPEED_FAST    = {60.0f, 2.0f, 0.03f, 0.8f,    6.0f,  1.0f, -1
 // A side reading from WALL_THRESHOLD up to this is unsure (robot off centre, wall seen at an
 // angle, a post). Seen: walls 0-8.5, open sides 22+, one wrong "open" at 11.7.
 #define SIDE_UNSURE_CM 18.0f
+
+// --- Route time model (lib/Maze: goal-run route choice and when mapping can stop) ---
+// The goal run takes the route with the lowest estimated time, not the fewest cells, and
+// mapping stops once no unexplored cell can hold a faster route. Units: 10 ms.
+// Measure with the per-move times the goal run prints (MazeNav driveRoute):
+//   ROUTE_CELL_TIME   = straight time / cells, on long straights
+//   ROUTE_TURN90_TIME = "prep+turn" time of a move with a 90 degree turn, plus the time a
+//                       short straight loses to its ramp and stop (about straight(1) - cell)
+// Starting values from the 2026-11 log: 11 cells + 7 turns in 29.9 s.
+#define ROUTE_CELL_TIME     80    // 0.8 s per cell
+#define ROUTE_TURN90_TIME   300   // 3.0 s per 90 degree turn (stop, sense, square, turn, restart)
+#define ROUTE_TURN180_TIME  400   // 4.0 s per U-turn
 
 
 // ======================================================================================

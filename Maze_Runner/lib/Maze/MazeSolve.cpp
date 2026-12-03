@@ -7,14 +7,23 @@ bool canMove(const Maze &maze, uint8_t cell, uint8_t dir, bool knownOnly) {
     return !knownOnly || maze.isKnown(cell, dir);
 }
 
-// Breadth-first flood. queue[0..tail-1] already holds the targets (dist 0).
-// Every cell enters the queue at most once.
-static void flood(const Maze &maze, uint8_t queue[], uint8_t tail, bool knownOnly, uint8_t dist[]) {
-    uint8_t head = 0;
-    while (head < tail) {
+// ================================================================
+// EXPLORING: breadth-first flood from the target cells
+// ================================================================
+
+void floodToUnvisited(const Maze &maze, uint8_t dist[], const uint8_t *targets) {
+    uint8_t queue[MAZE_MAX_CELLS];
+    uint8_t head = 0, tail = 0;
+    memset(dist, MAZE_UNREACHABLE, MAZE_MAX_CELLS);
+    for (uint8_t cell = 0; cell < maze.cellCount(); cell++) {
+        if (maze.isVisited(cell) || (targets && !maskHas(targets, cell))) continue;
+        dist[cell]    = 0;
+        queue[tail++] = cell;
+    }
+    while (head < tail) {                 // every cell enters the queue at most once
         uint8_t cell = queue[head++];
         for (uint8_t dir = 0; dir < 4; dir++) {
-            if (!canMove(maze, cell, dir, knownOnly)) continue;
+            if (!canMove(maze, cell, dir, false)) continue;
             uint8_t next = maze.neighbour(cell, dir);
             if (dist[next] != MAZE_UNREACHABLE) continue;
             dist[next]    = dist[cell] + 1;
@@ -23,30 +32,10 @@ static void flood(const Maze &maze, uint8_t queue[], uint8_t tail, bool knownOnl
     }
 }
 
-void floodToCell(const Maze &maze, uint8_t target, bool knownOnly, uint8_t dist[]) {
-    uint8_t queue[MAZE_MAX_CELLS];
-    memset(dist, MAZE_UNREACHABLE, MAZE_MAX_CELLS);
-    if (target >= maze.cellCount()) return;
-    dist[target] = 0;
-    queue[0]     = target;
-    flood(maze, queue, 1, knownOnly, dist);
-}
-
-void floodToUnvisited(const Maze &maze, uint8_t dist[]) {
-    uint8_t queue[MAZE_MAX_CELLS];
-    uint8_t tail = 0;
-    memset(dist, MAZE_UNREACHABLE, MAZE_MAX_CELLS);
-    for (uint8_t cell = 0; cell < maze.cellCount(); cell++) {
-        if (maze.isVisited(cell)) continue;
-        dist[cell]    = 0;
-        queue[tail++] = cell;
-    }
-    flood(maze, queue, tail, false, dist);
-}
-
-bool nextExploreDir(const Maze &maze, uint8_t cell, uint8_t heading, uint8_t &dir) {
+bool nextExploreDir(const Maze &maze, uint8_t cell, uint8_t heading, uint8_t &dir,
+                    const uint8_t *targets) {
     uint8_t dist[MAZE_MAX_CELLS];
-    floodToUnvisited(maze, dist);
+    floodToUnvisited(maze, dist, targets);
     if (dist[cell] == MAZE_UNREACHABLE) return false;
 
     const uint8_t order[4] = {heading, dirRight(heading), dirLeft(heading), dirBack(heading)};
@@ -62,64 +51,141 @@ bool nextExploreDir(const Maze &maze, uint8_t cell, uint8_t heading, uint8_t &di
     return best != MAZE_UNREACHABLE;
 }
 
-bool shortestRouteProven(const Maze &maze, uint8_t start) {
-    if (maze.goal() == MAZE_NO_CELL) return false;
-    uint8_t known[MAZE_MAX_CELLS];
-    uint8_t hopeful[MAZE_MAX_CELLS];
-    floodToCell(maze, maze.goal(), true, known);
-    floodToCell(maze, maze.goal(), false, hopeful);
-    return known[start] != MAZE_UNREACHABLE && known[start] == hopeful[start];
+// ================================================================
+// ROUTE TIME: Dijkstra over states (cell, heading)
+// A state is "standing in the cell, facing heading". Leaving in direction dir costs
+// stepTime(heading, dir) and gives the state (neighbour in dir, dir).
+// ================================================================
+
+typedef uint16_t RouteTimes[MAZE_MAX_CELLS][4];
+
+static uint16_t stepTime(const RouteCost &cost, uint8_t heading, uint8_t dir) {
+    uint8_t turn = (dir - heading) & 3;
+    if (turn == 0) return cost.cell;
+    return cost.cell + (turn == 2 ? cost.turn180 : cost.turn90);
 }
+
+// toCell = true : t[c][h] = fastest time from (c, h) to `cell` (any final heading).
+// toCell = false: t[c][h] = fastest time from (`cell`, `heading`) to (c, h).
+// ROUTE_NO_TIME = no route.
+static void routeTimes(const Maze &maze, uint8_t cell, uint8_t heading, bool toCell,
+                       bool knownOnly, const RouteCost &cost, RouteTimes t) {
+    uint16_t open[MAZE_MAX_CELLS * 4];    // reached but not final yet, as cell * 4 + heading
+    uint16_t nOpen = 0;
+
+    // A state enters `open` the first time it is reached, so open[] cannot overflow
+    auto reach = [&](uint8_t c, uint8_t h, uint32_t time) {
+        if (time >= t[c][h]) return;      // also drops sums past ROUTE_NO_TIME
+        if (t[c][h] == ROUTE_NO_TIME) open[nOpen++] = c * 4 + h;
+        t[c][h] = (uint16_t)time;
+    };
+
+    memset(t, 0xFF, sizeof(RouteTimes));  // ROUTE_NO_TIME everywhere
+    for (uint8_t h = 0; h < 4; h++)
+        if (toCell || h == heading) reach(cell, h, 0);
+
+    while (nOpen > 0) {
+        // Take the open state with the lowest time: its time is now final
+        uint16_t pick = 0;
+        for (uint16_t i = 1; i < nOpen; i++)
+            if (t[open[i] / 4][open[i] % 4] < t[open[pick] / 4][open[pick] % 4]) pick = i;
+        uint8_t c = open[pick] / 4;
+        uint8_t h = open[pick] % 4;
+        open[pick] = open[--nOpen];
+        uint32_t now = t[c][h];
+
+        if (toCell) {
+            // Who gets here: a robot in `prev` facing any way, leaving in direction h
+            uint8_t prev = maze.neighbour(c, dirBack(h));
+            if (prev == MAZE_NO_CELL || !canMove(maze, prev, h, knownOnly)) continue;
+            for (uint8_t ph = 0; ph < 4; ph++) reach(prev, ph, now + stepTime(cost, ph, h));
+        } else {
+            for (uint8_t dir = 0; dir < 4; dir++)
+                if (canMove(maze, c, dir, knownOnly))
+                    reach(maze.neighbour(c, dir), dir, now + stepTime(cost, h, dir));
+        }
+    }
+}
+
+uint16_t routeTime(const Maze &maze, uint8_t start, uint8_t heading, uint8_t goal,
+                   bool knownOnly, const RouteCost &cost) {
+    if (start >= maze.cellCount() || goal >= maze.cellCount()) return ROUTE_NO_TIME;
+    RouteTimes t;
+    routeTimes(maze, goal, 0, true, knownOnly, cost, t);
+    return t[start][heading & 3];
+}
+
+bool fastestRouteProven(const Maze &maze, uint8_t start, uint8_t heading, const RouteCost &cost) {
+    if (maze.goal() == MAZE_NO_CELL) return false;
+    uint16_t known = routeTime(maze, start, heading, maze.goal(), true, cost);
+    return known != ROUTE_NO_TIME && known == routeTime(maze, start, heading, maze.goal(), false, cost);
+}
+
+// A route through an unvisited cell can only beat the known route if
+// (hopeful time start -> cell) + (hopeful time cell -> goal) is lower, for the same heading
+// in the cell. Every side of a visited cell is sensed, so a faster hopeful route always runs
+// through at least one unvisited cell: 0 marked cells = the known route is the fastest.
+uint8_t usefulUnvisited(const Maze &maze, uint8_t start, uint8_t heading, const RouteCost &cost,
+                        uint8_t targets[]) {
+    memset(targets, 0, MAZE_MASK_BYTES);
+    if (maze.goal() == MAZE_NO_CELL || start >= maze.cellCount()) return 0;
+
+    uint16_t   known = routeTime(maze, start, heading, maze.goal(), true, cost);
+    RouteTimes fromStart, toGoal;
+    routeTimes(maze, start, heading, false, false, cost, fromStart);
+    routeTimes(maze, maze.goal(), 0, true, false, cost, toGoal);
+
+    uint8_t count = 0;
+    for (uint8_t cell = 0; cell < maze.cellCount(); cell++) {
+        if (maze.isVisited(cell)) continue;
+        for (uint8_t h = 0; h < 4; h++) {
+            if ((uint32_t)fromStart[cell][h] + toGoal[cell][h] < known) {
+                maskSet(targets, cell);
+                count++;
+                break;
+            }
+        }
+    }
+    return count;
+}
+
+// ================================================================
+// FASTEST ROUTE
+// ================================================================
 
 static int8_t turnBetween(uint8_t from, uint8_t to) {
     uint8_t diff = (to - from) & 3;
     return (diff == 3) ? -1 : (int8_t)diff;
 }
 
-// Best direction to leave `cell` when facing `heading`: it must get one step closer to
-// the goal, with the fewest 90 degree turns from here to the end. Returns that count.
-static uint8_t bestStep(const Maze &maze, const uint8_t dist[], const uint8_t turns[][4],
-                        uint8_t cell, uint8_t heading, uint8_t &dir) {
-    const uint8_t order[4] = {heading, dirRight(heading), dirLeft(heading), dirBack(heading)};
-    uint8_t best = MAZE_UNREACHABLE;
-    for (uint8_t i = 0; i < 4; i++) {
-        uint8_t d = order[i];
-        if (!canMove(maze, cell, d, true)) continue;
-        uint8_t next = maze.neighbour(cell, d);
-        if (dist[next] != dist[cell] - 1) continue;
-        int8_t  turn = turnBetween(heading, d);
-        uint8_t cost = (turn < 0 ? -turn : turn) + turns[next][d];
-        if (cost < best) {
-            best = cost;
-            dir  = d;
-        }
-    }
-    return best;
-}
-
 int planRoute(const Maze &maze, uint8_t start, uint8_t heading, uint8_t goal,
-              Move moves[], uint8_t maxMoves) {
-    uint8_t dist[MAZE_MAX_CELLS];
-    floodToCell(maze, goal, true, dist);
-    if (dist[start] == MAZE_UNREACHABLE) return -1;
+              const RouteCost &cost, Move moves[], uint8_t maxMoves) {
+    if (start >= maze.cellCount() || goal >= maze.cellCount()) return -1;
+    RouteTimes t;
+    routeTimes(maze, goal, 0, true, true, cost, t);
+    if (t[start][heading] == ROUTE_NO_TIME) return -1;
 
-    // turns[cell][heading] = fewest turns from that state to the goal on a shortest route.
-    // Filled outwards from the goal, one distance ring at a time.
-    uint8_t turns[MAZE_MAX_CELLS][4];
-    memset(turns, MAZE_UNREACHABLE, sizeof(turns));
-    memset(turns[goal], 0, 4);
-
-    uint8_t dir = heading;
-    for (uint8_t ring = 1; ring <= dist[start]; ring++)
-        for (uint8_t cell = 0; cell < maze.cellCount(); cell++)
-            if (dist[cell] == ring)
-                for (uint8_t h = 0; h < 4; h++)
-                    turns[cell][h] = bestStep(maze, dist, turns, cell, h, dir);
-
-    int     count = 0;
-    uint8_t cell  = start;
+    // Follow the times down to the goal. Ties go straight first, then right, left, back.
+    // A fastest route never repeats a state, so 4 * cells steps is a safe limit.
+    int      count = 0;
+    uint8_t  cell  = start;
+    uint16_t steps = 0;
     while (cell != goal) {
-        bestStep(maze, dist, turns, cell, heading, dir);
+        if (++steps > 4 * maze.cellCount()) return -1;
+        const uint8_t order[4] = {heading, dirRight(heading), dirLeft(heading), dirBack(heading)};
+        uint32_t best = ROUTE_NO_TIME;
+        uint8_t  dir  = heading;
+        for (uint8_t i = 0; i < 4; i++) {
+            if (!canMove(maze, cell, order[i], true)) continue;
+            uint32_t time = (uint32_t)stepTime(cost, heading, order[i]) +
+                            t[maze.neighbour(cell, order[i])][order[i]];
+            if (time < best) {
+                best = time;
+                dir  = order[i];
+            }
+        }
+        if (best == ROUTE_NO_TIME) return -1;
+
         if (count == 0 || dir != heading) {
             if (count >= maxMoves) return -1;
             moves[count].turn  = turnBetween(heading, dir);

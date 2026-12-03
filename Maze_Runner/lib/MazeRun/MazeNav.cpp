@@ -157,14 +157,23 @@ bool driveStraightCells(uint8_t cells) {
 // Drives a planned route on the finished map. The map is not changed.
 // Each straight is one continuous move with the speed row in use. Before every turn it squares
 // up on a front wall and refreshes the gyro bias, as exploring does.
+// Prints the time of each part: the numbers for ROUTE_*_TIME in config.h.
 bool driveRoute(const Move moves[], int count) {
     for (int i = 0; i < count; i++) {
+        unsigned long t0 = millis();
         if (gyroReady()) gyroCalibrate(100);
         float f, l, r;
         senseMedian(f, l, r);
         if (f < FRONT_WALL_CM) alignToFrontWall();
         faceDirSquaring((mazeHeading + moves[i].turn + 4) & 3);
-        if (moves[i].cells > 0 && !driveStraightCells(moves[i].cells)) return false;
+        unsigned long t1 = millis();
+        bool ok = moves[i].cells == 0 || driveStraightCells(moves[i].cells);
+        Serial.print(F("  move ")); Serial.print(i + 1);
+        Serial.print(F(": turn ")); Serial.print(moves[i].turn);
+        Serial.print(F(" prep+turn ")); Serial.print(t1 - t0);
+        Serial.print(F(" ms, ")); Serial.print(moves[i].cells);
+        Serial.print(F(" cells ")); Serial.print(millis() - t1); Serial.println(F(" ms"));
+        if (!ok) return false;
     }
     float f, l, r;
     senseMedian(f, l, r);
