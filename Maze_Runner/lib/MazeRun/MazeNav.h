@@ -18,6 +18,11 @@ struct MazeRunOptions {
     bool                deadEndCentre = false;            // no-touch centring at dead ends and the start
     bool                deadEndSquare = false;            // back into the wall at dead ends (touches)
     const SpeedProfile *goalSpeed     = &SPEED_FAST;      // speed row for the goal run
+    bool                stopAtMarker  = false;            // special cell (white-black-white marker)
+                                                          // seen -> mapping ends there: the marker
+                                                          // cell becomes the goal, the map is saved
+                                                          // (needs driveOpt.lineMarker + lineBegin())
+    uint8_t             storeSlot     = 0;                // EEPROM map slot (MazeStore.h MazeSlot)
 };
 extern MazeRunOptions mazeOpt;
 

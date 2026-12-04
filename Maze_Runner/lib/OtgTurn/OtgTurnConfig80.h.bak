@@ -1,0 +1,42 @@
+#ifndef OTG_TURN_CONFIG_80_H
+#define OTG_TURN_CONFIG_80_H
+
+// ======================================================================================
+// ON-THE-GO RUN: DUTY-80 PROFILE (first estimate, 2026-12-04, not yet tested).
+// Included at the top of OtgTurnConfig.h when OTG_PROFILE is 80. Every value here overrides the
+// one in OtgTurnConfig.h; everything not listed here is taken from OtgTurnConfig.h unchanged.
+// Duty-70 profile (worked, 16.57 s): OtgTurnConfig70.h, untouched copy in OtgTurnConfig70.h.bak.
+//
+// Why (duty-80 run with the duty-70 values, 2026-12-04: aborted "heading lost" in leg 7, hit a wall):
+//  - turn exits again toward the OUTER side (leg 1 L=1.3, leg 5 L=1.0, leg 6 R=0.1-0.5 for 20 cm,
+//    leg 7 hit at ~20 cm). At ~75 cm/s the inner wheel needs longer to stop, so the late pivot
+//    start grows. The stopping distance grows ~ with speed squared: lead = 2.0 at 63 cm/s and
+//    ~0 at 33 cm/s gives ~3.1 cm at 75 cm/s.
+//  - turns spin at 270-298 deg/s (70: ~235): ~5 deg overshoot after the right turns.
+// ======================================================================================
+
+#ifndef OTG_CRUISE_DUTY
+#define OTG_CRUISE_DUTY    80.0f   // ~75 cm/s (speed table: 1.05 * duty - 8.6)
+#endif
+
+#ifndef OTG_PIVOT_LEAD_CM
+#define OTG_PIVOT_LEAD_CM  3.0f    // 70: 2.0. Exits still go outward -> 3.5; inner tyre touches the
+#endif                             // post on the inside of a turn -> 2.5
+
+#ifndef OTG_END_LEAD_S
+#define OTG_END_LEAD_S     0.12f   // 70: 0.11. At ~285 deg/s 0.01 s = 2.8 deg less overshoot
+#endif
+
+#ifndef OTG_WALL_YAW_GAIN
+#define OTG_WALL_YAW_GAIN  1.2f    // same as 70 (lower would recover more slowly from a bad exit)
+#endif
+
+#ifndef OTG_HEAD_KD
+#define OTG_HEAD_KD        0.05f   // 70: 0.04. More damping for the faster exits
+#endif
+
+#ifndef OTG_DECEL_CM
+#define OTG_DECEL_CM       16.0f   // 70: 12. More room to slow down from ~75 cm/s for the goal stop
+#endif
+
+#endif // OTG_TURN_CONFIG_80_H

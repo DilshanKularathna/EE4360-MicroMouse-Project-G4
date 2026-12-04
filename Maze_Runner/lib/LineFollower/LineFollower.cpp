@@ -90,13 +90,6 @@ int linePosition() {
     return weightedSum / totalValue;
 }
 
-// ir_02 drove the motors with analogWrite (0-255). setMotors() takes duty % (0-100).
-static int pwmToDuty(int pwm) {
-    pwm = constrain(pwm, -LINE_MAX_PWM, LINE_MAX_PWM);
-    long d = ((long)abs(pwm) * 100L + 127L) / 255L;
-    return (pwm < 0) ? -(int)d : (int)d;
-}
-
 LineStep lineFollowStep(bool driveMotors) {
     LineStep s;
     int position = linePosition();
@@ -112,15 +105,16 @@ LineStep lineFollowStep(bool driveMotors) {
 
     float adjustment = (LINE_KP * error) + (LINE_KI * lineIntegral) + (LINE_KD * derivative);
 
-    int leftMotorSpeed  = LINE_BASE_PWM - adjustment;
-    int rightMotorSpeed = LINE_BASE_PWM + adjustment;
+    // Duty % straight to the bare-metal PWM (float: 800 steps at 20 kHz)
+    float leftDuty  = constrain(LINE_BASE_DUTY - adjustment, -LINE_MAX_DUTY, LINE_MAX_DUTY);
+    float rightDuty = constrain(LINE_BASE_DUTY + adjustment, -LINE_MAX_DUTY, LINE_MAX_DUTY);
 
-    if (driveMotors) setMotors(pwmToDuty(leftMotorSpeed), pwmToDuty(rightMotorSpeed));
+    if (driveMotors) setMotors(leftDuty, rightDuty);
 
-    s.position = position;
-    s.error    = error;
-    s.leftPwm  = leftMotorSpeed;
-    s.rightPwm = rightMotorSpeed;
+    s.position  = position;
+    s.error     = error;
+    s.leftDuty  = leftDuty;
+    s.rightDuty = rightDuty;
     s.lost     = lastLost;
     return s;
 }
@@ -343,8 +337,8 @@ LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
             lastPrint = millis();
             Serial.print("line cm="); Serial.print(cm, 1);
             Serial.print(" pos=");    Serial.print(s.position);
-            Serial.print(" L=");      Serial.print(s.leftPwm);
-            Serial.print(" R=");      Serial.print(s.rightPwm);
+            Serial.print(" L=");      Serial.print(s.leftDuty, 1);
+            Serial.print(" R=");      Serial.print(s.rightDuty, 1);
             Serial.print(" black=");  Serial.print(lineBlackCount());
             Serial.print(" c=");      Serial.print(lineContrast());
             Serial.print(' ');

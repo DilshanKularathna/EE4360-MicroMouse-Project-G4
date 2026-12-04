@@ -11,6 +11,7 @@ enum RobotMode : uint8_t {
     MODE_SPEED_RUN     = 2,    // SW2
     MODE_EXPLORE_4X4   = 3,    // SW1 SW2
     MODE_EXPLORE_9X9   = 4,    // SW3
+    MODE_SPEED_RUN_OTG = 6,    // SW2 SW3 : speed run with on-the-go turns (lib/OtgTurn)
     MODE_TEST_STRAIGHT = 8,    // SW4
     MODE_TEST_TURN     = 9,    // SW4 SW1
     MODE_TEST_LINE     = 10,   // SW4 SW2

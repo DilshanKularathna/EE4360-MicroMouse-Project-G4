@@ -74,8 +74,8 @@ static void plainFollow() {
         if (millis() - lastPrint > 200) {
             lastPrint = millis();
             Serial.print("pos "); Serial.print(s.position);
-            Serial.print(" L ");  Serial.print(s.leftPwm);
-            Serial.print(" R ");  Serial.print(s.rightPwm);
+            Serial.print(" L ");  Serial.print(s.leftDuty, 1);
+            Serial.print(" R ");  Serial.print(s.rightDuty, 1);
             Serial.println(s.lost ? " LOST" : "");
         }
         delay(5);
