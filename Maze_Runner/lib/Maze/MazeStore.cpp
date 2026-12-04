@@ -24,28 +24,35 @@ static bool valid(const StoredMaze &s) {
            s.checksum == checksumOf(s.data);
 }
 
-bool mazeSave(const Maze &maze) {
+static int slotAddr(uint8_t slot) {
+    return slot == MAZE_SLOT_SMALL ? MAZE_EEPROM_ADDR_SMALL : MAZE_EEPROM_ADDR;
+}
+static_assert(MAZE_EEPROM_ADDR_SMALL + sizeof(StoredMaze) <= E2END + 1, "small-maze slot does not fit in EEPROM");
+
+bool mazeSave(const Maze &maze, uint8_t slot) {
+    const int addr = slotAddr(slot);
     StoredMaze s;
     s.magic    = MAZE_MAGIC;
     s.version  = MAZE_VERSION;
     s.data     = maze.data();
     s.checksum = checksumOf(s.data);
-    EEPROM.put(MAZE_EEPROM_ADDR, s);   // put() only rewrites bytes that changed
+    EEPROM.put(addr, s);   // put() only rewrites bytes that changed
 
     StoredMaze back;
-    EEPROM.get(MAZE_EEPROM_ADDR, back);
+    EEPROM.get(addr, back);
     return valid(back) && back.checksum == s.checksum;
 }
 
-bool mazeLoad(Maze &maze) {
+bool mazeLoad(Maze &maze, uint8_t slot) {
     StoredMaze s;
-    EEPROM.get(MAZE_EEPROM_ADDR, s);
+    EEPROM.get(slotAddr(slot), s);
     if (!valid(s)) return false;
     maze.load(s.data);
     return true;
 }
 
-void mazeErase() {
-    EEPROM.update(MAZE_EEPROM_ADDR, 0xFF);       // breaks the magic: no valid map any more
-    EEPROM.update(MAZE_EEPROM_ADDR + 1, 0xFF);
+void mazeErase(uint8_t slot) {
+    const int addr = slotAddr(slot);
+    EEPROM.update(addr, 0xFF);       // breaks the magic: no valid map any more
+    EEPROM.update(addr + 1, 0xFF);
 }

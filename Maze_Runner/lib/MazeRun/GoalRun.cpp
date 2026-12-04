@@ -9,6 +9,7 @@
 #include "StraightMove.h"
 #include "MazeNav.h"
 #include "Explore.h"
+#include "OtgGoal.h"
 
 // Goal run: map from EEPROM, robot placed in the start cell facing North. Drives the fastest
 // known route to the goal and stops there. The map is not changed; an unexpected wall stops it.
@@ -48,6 +49,7 @@ void goalRun() {
 // Mapping firmware entry. DIP switch (read at reset):
 //   all off  : saved map -> goal runs; no saved map -> mapping run
 //   SW2 only : goal runs (needs a saved map)
+//   SW2+SW3  : goal runs with on-the-go turns (needs a saved map; lib/OtgTurn)
 //   SW1+SW2  : new mapping run (overwrites the saved map)
 //   all on   : erase the saved map, then idle
 // After mapping (or at reset with a saved map) every hand signal starts one goal run.
@@ -64,7 +66,7 @@ void mazeMain() {
     bool haveMap = mazeLoad(mazeMap) && mazeMap.goal() != MAZE_NO_CELL &&
                    mazeMap.size() == mazeOpt.size;
     bool doMap   = mode == MODE_EXPLORE_4X4 || mode == MODE_EXPLORE_FULL || mode == MODE_EXPLORE_9X9 ||
-                   (mode != MODE_SPEED_RUN && !haveMap);
+                   (mode != MODE_SPEED_RUN && mode != MODE_SPEED_RUN_OTG && !haveMap);
     Serial.println(haveMap ? F("Saved map found in EEPROM.") : F("No saved map in EEPROM."));
 
     if (doMap) {
@@ -75,6 +77,9 @@ void mazeMain() {
     } else if (!haveMap) {
         Serial.println(F("Goal run needs a saved map: map first (DIP all off or SW1+SW2)."));
         return;
+    }
+    if (mode == MODE_SPEED_RUN_OTG) {
+        while (true) otgGoalRun();   // on-the-go turns; one run per hand signal
     }
     while (true) goalRun();   // one run per hand signal; place the robot on the start each time
 }

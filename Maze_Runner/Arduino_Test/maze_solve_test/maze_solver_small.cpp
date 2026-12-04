@@ -28,6 +28,7 @@
 #include "Explore.h"
 #include "GoalRun.h"
 #include "Tuning.h"
+#include "OtgLogStore.h"
 
 float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 
@@ -147,6 +148,7 @@ static void setOptions() {
 void setup() {
     Serial.begin(115200);
     delay(1000);
+    otgLogDump();   // last on-the-go goal run saved in EEPROM (tools/dump_log.ps1 catches it)
 
     setOptions();
     initEncoders();

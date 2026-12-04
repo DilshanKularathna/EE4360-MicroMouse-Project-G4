@@ -7,13 +7,13 @@
 // plus marker-cell detection and a full "line mode" for the maze.
 // Pins, calibration and gains are in include/config.h (IR_PINS, LINE_*, MARKER_*).
 // Sensor 0 = robot's right most, 7 = left most. Position 0..7000, 3500 = centred.
-// Motors go through setMotors() (duty %), so encoders/gyro/maze code are unaffected.
+// Motors go through setMotors() (duty %, bare-metal 20 kHz PWM), like the rest of the robot.
 
 struct LineStep {
     int  position;   // 0..7000 (0 or 7000 when the line is lost)
     int  error;      // position - 3500
-    int  leftPwm;    // 0-255 scale, as in ir_02 (before conversion to duty %)
-    int  rightPwm;
+    float leftDuty;  // duty % sent to setMotors() (bare-metal 20 kHz PWM)
+    float rightDuty;
     bool lost;       // total normalised value below LINE_LOST_SUM
 };
 

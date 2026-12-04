@@ -34,6 +34,7 @@ const char *modeName(uint8_t mode) {
         case MODE_SPEED_RUN:     return "speed run";
         case MODE_EXPLORE_4X4:   return "explore 4x4";
         case MODE_EXPLORE_9X9:   return "explore 9x9";
+        case MODE_SPEED_RUN_OTG: return "speed run, on-the-go turns";
         case MODE_TEST_STRAIGHT: return "straight test";
         case MODE_TEST_TURN:     return "turn test";
         case MODE_TEST_LINE:     return "line test";

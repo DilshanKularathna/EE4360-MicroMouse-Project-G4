@@ -261,14 +261,15 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 // 9. IR ARRAY: LINE FOLLOWER, SPECIAL-CELL MARKER, WHITE GOAL CELL (lib/LineFollower)  tuning
 // ======================================================================================
 
-// --- Line follower (tuned in ir_02.cpp) ---
-// Speeds are on the 0-255 analogWrite scale used there; the LineFollower library converts
-// them to duty % for setMotors().
-#define LINE_BASE_PWM        50
-#define LINE_MAX_PWM         100
-#define LINE_KP              0.025f
+// --- Line follower (algorithm from ir_02.cpp) ---
+// Duty % (0-100) on the bare-metal 20 kHz PWM (setMotors), like every other motor speed.
+// ir_02 was tuned on the 0-255 analogWrite scale (BASE 95 = 37 %, KP 0.025, KD 0.053); the gains
+// below are those x 100/255, so the steering per unit of line error is unchanged.
+#define LINE_BASE_DUTY       60.0f   // cruising duty % on the line
+#define LINE_MAX_DUTY        85.0f   // each wheel limited to +-this duty % after the PID correction
+#define LINE_KP              0.0098f
 #define LINE_KI              0.000f
-#define LINE_KD              0.053f
+#define LINE_KD              0.0208f
 #define LINE_SENSOR_EXPONENT 2.5f
 #define LINE_LOST_SUM        200     // total normalised value below this = line lost
 #define LINE_IS_WHITE        0       // 0 = black line on white (as tuned), 1 = white line on black
