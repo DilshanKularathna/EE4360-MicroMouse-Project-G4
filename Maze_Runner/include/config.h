@@ -270,6 +270,16 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define LINE_KP              0.0098f
 #define LINE_KI              0.000f
 #define LINE_KD              0.0208f
+// Slow down in curves: the base duty falls linearly from LINE_BASE_DUTY (line centred) to
+// LINE_CORNER_DUTY (|error| >= LINE_SLOW_ERROR, error range 0..3500). Straights stay fast.
+#define LINE_CORNER_DUTY     30.0f
+#define LINE_SLOW_ERROR      3000
+// Sharp corner (90 deg): once the line is lost, pivot towards the side it was last seen on
+// (outer wheel forward, inner wheel backward) instead of arcing on at speed. The PID takes
+// over again when the line is back within LINE_PIVOT_EXIT_ERROR of the centre.
+#define LINE_PIVOT_OUTER     40.0f   // duty % outer wheel (forward)
+#define LINE_PIVOT_INNER     30.0f   // duty % inner wheel (backward; also brakes the robot)
+#define LINE_PIVOT_EXIT_ERROR 1500   // |error| below this = line found again (sensor 2..5)
 #define LINE_SENSOR_EXPONENT 2.5f
 #define LINE_LOST_SUM        200     // total normalised value below this = line lost
 #define LINE_IS_WHITE        0       // 0 = black line on white (as tuned), 1 = white line on black
@@ -296,9 +306,26 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define LINE_FOUND_CM        1.0f    // line pattern must last this long to count as found
 #define LINE_END_SENSORS     6       // this many sensors black = back on the black maze floor
 #define LINE_END_MAX_CONTRAST 60     // ...and max-min raw below this (floor 20-50; grey background + line 70-130)
-#define LINE_END_CM          6.0f    // ...for at least this distance = end of the line section
+#define LINE_END_ZONE_CM     3.0f    // ...for at least this distance = end of the line: stop following,
+                                     // drive straight slowly over the end special cell
+#define LINE_END_DUTY        20.0f   // duty % over the end special cell (encoder-synced straight drive)
+// Centring on the end special cell (= 9x9 start cell, walls left and right only, no front/back wall):
+// forward from the marker (middle of the black square = cell centre), sideways on the left wall.
+#define IR_ARRAY_AHEAD_CM    10.5f   // IR sensor line (= robot front) is this far in front of the wheel axle (measured)
+#define IR_ARRAY_WIDTH_CM    5.8f    // sensor 0 to sensor 7, centre to centre (measured)
+// Skew: the angle the robot crossed the end special cell at, from when sensor 0 and sensor 7
+// cross the same band edge: skew = atan((d0 - d7) / IR_ARRAY_WIDTH_CM), + = robot turned right.
+#define SKEW_DEBOUNCE_CM     0.3f    // a sensor's new colour must last this far to count as an edge
+#define SKEW_MATCH_CM        3.0f    // sensor 0 / sensor 7 crossings further apart are not the same edge (~27 deg)
+#define SKEW_MIN_DEG         1.0f    // smaller skew: no correction turn
+#define SKEW_MAX_DEG         20.0f   // larger skew: measurement not trusted, no correction turn
+#define MARKER_CENTRE_OFFSET_CM 0.0f // cell centre minus black-square middle (+ = further along)
+#define END_CENTRE_MAX_CM    12.0f   // largest forward/back correction (larger = something is wrong)
+#define LINE_END_MARKER_MAX_CM 45.0f // no end special cell within this distance = stop anyway
+                                     // (black part ~12 + white 3.5 + black 12 + white 3.5 cm)
 #define LINE_MIN_FOLLOW_CM   30.0f   // no 'line ended' check until this far along the line (ramp at the start lifts the IR array)
-#define LINE_LOST_MS         500     // line lost (all white) this long = stop line mode
+#define LINE_LOST_MS         1500    // line lost (all white) this long = stop line mode (the corner
+                                     // pivot runs meanwhile: long enough for a 90 deg turn)
 
 
 // ======================================================================================

@@ -21,7 +21,16 @@ bool missionSmallMaze(uint8_t size = 4);
 
 // Stage 2. finishMarker = true right after stage 1 (the move may have stopped in the middle of
 // the pattern); false when the robot was placed by hand on the second white strip.
+// On success (stopped on the end special cell) it also centres the robot on that cell.
 LineModeResult missionLine(bool finishMarker);
+
+// Centre on the end special cell (= 9x9 start cell; walls left and right, open ahead and behind).
+// 1. Square up: turn by the skew measured from the band edges (outer IR sensors).
+// 2. Forward: from the marker bands (black-square middle = cell centre, IR array
+//    IR_ARRAY_AHEAD_CM in front of the axle).
+// 3. Sideways: turn left, centre on the left wall with the front sensor, turn back.
+// Ends square to the cell, facing 9x9 North, gyro yaw reset to 0.
+void missionCentreEndCell();
 
 // Stages 1 + 2 in a row (one hand signal). true = the line was followed to its end.
 bool missionSmallAndLine(uint8_t size = 4);

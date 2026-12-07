@@ -79,6 +79,8 @@ void gyroUpdate() {
 float gyroYaw()  { return yaw; }
 float gyroRate() { return rate; }
 
+void gyroShiftYaw(float delta) { yaw += delta; }
+
 void gyroResetYaw() {
     yaw    = 0.0f;
     lastUs = micros();

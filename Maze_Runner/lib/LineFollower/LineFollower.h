@@ -15,10 +15,12 @@ struct LineStep {
     float leftDuty;  // duty % sent to setMotors() (bare-metal 20 kHz PWM)
     float rightDuty;
     bool lost;       // total normalised value below LINE_LOST_SUM
+    bool pivot;      // corner pivot running (line lost, turning towards its last side)
 };
 
 enum LineModeResult {
-    LINE_DONE_END,     // line section finished: back on the black maze floor
+    LINE_DONE_END,     // line section finished: stopped on the 2nd white strip of the end special cell
+    LINE_END_NO_MARKER,// black floor at the end of the line, but no end special cell within LINE_END_MARKER_MAX_CM
     LINE_DONE_LOST,    // line lost for LINE_LOST_MS
     LINE_NOT_FOUND,    // no line within LINE_SEARCH_MAX_CM
     LINE_NO_MARKER,    // the marker pattern did not complete (it was not the special cell)
@@ -59,10 +61,25 @@ MarkerState markerUpdate(float travelledCm);           // reads sensors, advance
 MarkerState markerState();
 const char *markerStepName();                          // current step: floor, white1, black, white2...
 extern bool markerVerbose;                             // true = print each band with its length
+// Where the black square and the second white strip started (travelledCm of markerUpdate, i.e.
+// where the IR array was). false = the pattern has not got that far since markerReset().
+bool        markerBands(float &blackStartCm, float &white2StartCm);
+
+// ---- Skew over the marker: the angle between the robot and the band edges ----
+// skewReset() before driving over the cell, skewUpdate(cm) after every sensor read (same cm as
+// markerUpdate). skewMeasure: deg > 0 = the robot points to the right of the cell axis.
+// A sensor that turns 'white' a little early also turns 'black' late, so edges to white and edges
+// to black are averaged separately and then together: the sensor bias cancels. With only one
+// kind of edge: their median. false = no edge seen by both sensors.
+void skewReset();
+void skewUpdate(float travelledCm);
+bool skewMeasure(float &deg, uint8_t &edges);
 
 // ---- Full line mode ----
 // finishMarker = true: if the marker is only STARTED, first drive straight until it is FOUND
-// (gives up with LINE_NO_MARKER). Then drive straight to the line, follow it to its end, stop.
+// (gives up with LINE_NO_MARKER). Then drive straight to the line, follow it to its end, slow
+// down and drive straight over the end special cell (white strip / black square / white strip),
+// stop on its second white strip.
 // abortCheck (optional) is polled every step; return true to stop (e.g. key press).
 LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)() = nullptr);
 const char    *lineModeResultName(LineModeResult r);
