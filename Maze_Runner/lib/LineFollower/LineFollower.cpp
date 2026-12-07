@@ -64,9 +64,12 @@ int     lineContrast()         { return rawMax - rawMin; }
 // ================================================================
 // PID FOLLOWER (ir_02 followLinePID)
 // ================================================================
+static bool pivoting = false;   // corner pivot running (line lost)
+
 void lineReset() {
     lastLineError = 0;
     lineIntegral  = 0;
+    pivoting      = false;
 }
 
 static bool lastLost = false;
@@ -97,17 +100,39 @@ LineStep lineFollowStep(bool driveMotors) {
     // Setpoint is center (3500)
     int error = position - 3500;
 
-    lineIntegral += error;
-    lineIntegral = constrain(lineIntegral, -3000, 3000);
+    float leftDuty, rightDuty;   // duty % straight to the bare-metal PWM (float: 800 steps at 20 kHz)
 
-    int derivative = error - lastLineError;
-    lastLineError  = error;
+    // Corner pivot: starts when the line is lost, ends when it is back near the centre.
+    // While lost, error is +-3500 on the side the line was last seen (linePosition).
+    if (lastLost) {
+        pivoting = true;
+    } else if (pivoting && abs(error) < LINE_PIVOT_EXIT_ERROR) {
+        pivoting      = false;
+        lastLineError = error;   // no derivative kick from the +-3500 of the lost phase
+        lineIntegral  = 0;
+    }
 
-    float adjustment = (LINE_KP * error) + (LINE_KI * lineIntegral) + (LINE_KD * derivative);
+    if (pivoting) {
+        // error < 0: line on the right (sensor 0 side) -> turn right: left forward, right back
+        if (error < 0) { leftDuty =  LINE_PIVOT_OUTER; rightDuty = -LINE_PIVOT_INNER; }
+        else           { leftDuty = -LINE_PIVOT_INNER; rightDuty =  LINE_PIVOT_OUTER; }
+        lastLineError = error;
+    } else {
+        lineIntegral += error;
+        lineIntegral = constrain(lineIntegral, -3000, 3000);
 
-    // Duty % straight to the bare-metal PWM (float: 800 steps at 20 kHz)
-    float leftDuty  = constrain(LINE_BASE_DUTY - adjustment, -LINE_MAX_DUTY, LINE_MAX_DUTY);
-    float rightDuty = constrain(LINE_BASE_DUTY + adjustment, -LINE_MAX_DUTY, LINE_MAX_DUTY);
+        int derivative = error - lastLineError;
+        lastLineError  = error;
+
+        float adjustment = (LINE_KP * error) + (LINE_KI * lineIntegral) + (LINE_KD * derivative);
+
+        // Slower the further the line is off centre (curves), full speed when centred
+        float off  = min(1.0f, abs(error) / (float)LINE_SLOW_ERROR);
+        float base = LINE_BASE_DUTY - (LINE_BASE_DUTY - LINE_CORNER_DUTY) * off;
+
+        leftDuty  = constrain(base - adjustment, -LINE_MAX_DUTY, LINE_MAX_DUTY);
+        rightDuty = constrain(base + adjustment, -LINE_MAX_DUTY, LINE_MAX_DUTY);
+    }
 
     if (driveMotors) setMotors(leftDuty, rightDuty);
 
@@ -115,7 +140,8 @@ LineStep lineFollowStep(bool driveMotors) {
     s.error     = error;
     s.leftDuty  = leftDuty;
     s.rightDuty = rightDuty;
-    s.lost     = lastLost;
+    s.lost      = lastLost;
+    s.pivot     = pivoting;
     return s;
 }
 
@@ -161,7 +187,16 @@ static float      mStartCm = 0.0f;   // where the current band started
 static float      mLastCm  = 0.0f;   // last distance passed to markerUpdate
 static bool       mFresh   = true;   // after a reset: the next update starts the floor band
 
-void markerReset() { mStep = M_FLOOR; mFresh = true; }
+static float      mBlackCm  = -1.0f; // where the black square started (-1 = not yet)
+static float      mWhite2Cm = -1.0f; // where the second white strip started
+
+void markerReset() { mStep = M_FLOOR; mFresh = true; mBlackCm = -1.0f; mWhite2Cm = -1.0f; }
+
+bool markerBands(float &blackStartCm, float &white2StartCm) {
+    blackStartCm  = mBlackCm;
+    white2StartCm = mWhite2Cm;
+    return mBlackCm >= 0.0f && mWhite2Cm > mBlackCm;
+}
 
 const char *markerStepName() { return STEP_NAMES[mStep]; }
 
@@ -186,6 +221,8 @@ static void markerGo(MarkerStep next, float cm, const char *why) {
         for (int i = 0; i < NUM_SENSORS; i++) Serial.print(blackFlags[i] ? '#' : '.');
         Serial.println();
     }
+    if (next == M_BLACK)  mBlackCm  = cm;
+    if (next == M_WHITE2) mWhite2Cm = cm;
     mStep    = next;
     mStartCm = cm;
 }
@@ -234,6 +271,90 @@ MarkerState markerUpdate(float cm) {
 }
 
 // ================================================================
+// SKEW FROM THE MARKER EDGES (outer sensors 0 = right, 7 = left)
+// ================================================================
+// The robot turned right by a: the left end of the array (sensor 7) is W*sin(a) further along,
+// so it crosses each edge first. d0 - d7 = W * tan(a).
+#define SKEW_EDGES 8
+struct EdgeLog {
+    float   cm[SKEW_EDGES];
+    bool    toBlack[SKEW_EDGES];
+    uint8_t n;
+    bool    state;      // debounced colour (true = black)
+    bool    pending;    // colour differs from state, waiting for SKEW_DEBOUNCE_CM
+    float   pendingCm;
+};
+static EdgeLog edgeLog[2];   // [0] sensor 0, [1] sensor 7
+static const uint8_t EDGE_SENSOR[2] = {0, NUM_SENSORS - 1};
+
+void skewReset() {
+    for (uint8_t k = 0; k < 2; k++) {
+        edgeLog[k].n       = 0;
+        edgeLog[k].state   = blackFlags[EDGE_SENSOR[k]];
+        edgeLog[k].pending = false;
+    }
+}
+
+void skewUpdate(float cm) {
+    for (uint8_t k = 0; k < 2; k++) {
+        EdgeLog &e = edgeLog[k];
+        bool black = blackFlags[EDGE_SENSOR[k]];
+        if (black == e.state) { e.pending = false; continue; }
+        if (!e.pending) { e.pending = true; e.pendingCm = cm; continue; }
+        if (cm - e.pendingCm < SKEW_DEBOUNCE_CM) continue;
+        if (e.n < SKEW_EDGES) {                 // the edge is where the change started
+            e.cm[e.n]      = e.pendingCm;
+            e.toBlack[e.n] = black;
+            e.n++;
+        }
+        e.state   = black;
+        e.pending = false;
+    }
+}
+
+bool skewMeasure(float &deg, uint8_t &edges) {
+    float   a[SKEW_EDGES];
+    float   sumW = 0.0f, sumB = 0.0f;   // to white / to black
+    uint8_t nW = 0, nB = 0;
+    uint8_t n = 0;
+    bool    used[SKEW_EDGES] = {false};
+    const EdgeLog &r = edgeLog[0], &l = edgeLog[1];
+    for (uint8_t i = 0; i < r.n; i++) {
+        int   best = -1;
+        float bestD = SKEW_MATCH_CM;
+        for (uint8_t j = 0; j < l.n; j++) {
+            if (used[j] || l.toBlack[j] != r.toBlack[i]) continue;
+            float d = fabs(r.cm[i] - l.cm[j]);
+            if (d < bestD) { bestD = d; best = j; }
+        }
+        if (best < 0) continue;
+        used[best] = true;
+        float ang = atan2(r.cm[i] - l.cm[best], IR_ARRAY_WIDTH_CM) * 180.0f / PI;
+        Serial.print("skew: edge to ");  Serial.print(r.toBlack[i] ? "black" : "white");
+        Serial.print(" s0@");            Serial.print(r.cm[i], 2);
+        Serial.print(" s7@");            Serial.print(l.cm[best], 2);
+        Serial.print(" -> ");            Serial.print(ang, 1); Serial.println(" deg");
+        a[n++] = ang;
+        if (r.toBlack[i]) { sumB += ang; nB++; } else { sumW += ang; nW++; }
+    }
+    edges = n;
+    if (n == 0) return false;
+    if (nW > 0 && nB > 0) {
+        float w = sumW / nW, b = sumB / nB;
+        deg = (w + b) / 2.0f;
+        Serial.print("skew: to-white avg "); Serial.print(w, 1);
+        Serial.print(", to-black avg ");     Serial.print(b, 1);
+        Serial.print(" -> sensor bias ");    Serial.print((b - w) / 2.0f * IR_ARRAY_WIDTH_CM * PI / 180.0f, 2);
+        Serial.println(" cm cancelled");
+        return true;
+    }
+    for (uint8_t i = 1; i < n; i++)            // sort for the median
+        for (uint8_t j = i; j > 0 && a[j - 1] > a[j]; j--) { float t = a[j]; a[j] = a[j - 1]; a[j - 1] = t; }
+    deg = (n % 2) ? a[n / 2] : (a[n / 2 - 1] + a[n / 2]) / 2.0f;
+    return true;
+}
+
+// ================================================================
 // LINE MODE
 // ================================================================
 // A line under the array: some sensors on the line, the rest on the background.
@@ -244,11 +365,43 @@ static bool linePatternNow() {
 
 const char *lineModeResultName(LineModeResult r) {
     switch (r) {
-        case LINE_DONE_END:  return "line ended (black floor)";
+        case LINE_DONE_END:  return "end special cell found, stopped on its 2nd white strip";
+        case LINE_END_NO_MARKER: return "line ended but no end special cell found";
         case LINE_DONE_LOST: return "line lost";
         case LINE_NOT_FOUND: return "no line found";
         case LINE_NO_MARKER: return "marker pattern not completed";
         default:             return "aborted";
+    }
+}
+
+// End of the line: black area seen. Slow down, drive straight (encoders keep it straight; the
+// PID would pivot on the all-white strips) and stop as soon as the end special cell's second
+// white strip is confirmed (MARKER_W2_CONFIRM_CM into it).
+static LineModeResult finishEndMarker(bool (*abortCheck)()) {
+    Serial.println("LINE MODE: end of the line - slowing down, looking for the end special cell");
+    lineOdoReset();
+    markerReset();
+    lineReadSensors();
+    skewReset();
+    while (true) {
+        if (abortCheck && abortCheck()) { stopMotors(); return LINE_ABORTED; }
+        float cm = lineOdoCm();
+        MarkerState m = markerUpdate(cm);
+        skewUpdate(cm);
+        if (m == MARKER_FOUND) {
+            stopMotors();
+            Serial.print("LINE MODE: end special cell found, stopped ");
+            Serial.print(cm, 1);
+            Serial.println(" cm after the end of the line");
+            return LINE_DONE_END;
+        }
+        if (cm > LINE_END_MARKER_MAX_CM) {
+            stopMotors();
+            Serial.println("LINE MODE: no end special cell found - stopped");
+            return LINE_END_NO_MARKER;
+        }
+        lineDriveStraight(LINE_END_DUTY);
+        delay(3);
     }
 }
 
@@ -301,7 +454,7 @@ LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
     Serial.print(lineOdoCm(), 1);
     Serial.println(" cm, following");
 
-    // 2) Follow it until the black floor returns, or the line is lost
+    // 2) Follow it until the black area at its end, or the line is lost
     lineReset();
     lineOdoReset();
     float endStart = -1.0f;
@@ -321,7 +474,7 @@ LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
         if (cm >= LINE_MIN_FOLLOW_CM &&
             lineBlackCount() >= LINE_END_SENSORS && lineContrast() < LINE_END_MAX_CONTRAST) {
             if (endStart < 0) endStart = cm;
-            if (cm - endStart >= LINE_END_CM) { result = LINE_DONE_END; break; }
+            if (cm - endStart >= LINE_END_ZONE_CM) { result = LINE_DONE_END; break; }
         } else {
             endStart = -1.0f;
         }
@@ -341,17 +494,23 @@ LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
             Serial.print(" R=");      Serial.print(s.rightDuty, 1);
             Serial.print(" black=");  Serial.print(lineBlackCount());
             Serial.print(" c=");      Serial.print(lineContrast());
+            if (s.pivot) Serial.print(" PIVOT");
             Serial.print(' ');
             for (int i = 0; i < NUM_SENSORS; i++) Serial.print(blackFlags[i] ? '#' : '.');
             Serial.println();
         }
         delay(5);
     }
+    float followedCm = lineOdoCm();
+    if (result != LINE_DONE_END) stopMotors();
+    Serial.print("LINE MODE: following ended after ");
+    Serial.print(followedCm, 1);
+    Serial.println(" cm");
+
+    // 3) End special cell: no stop in between, the straight drive takes over at once
+    if (result == LINE_DONE_END) result = finishEndMarker(abortCheck);
     stopMotors();
     Serial.print("LINE MODE: ");
-    Serial.print(lineModeResultName(result));
-    Serial.print(" after ");
-    Serial.print(lineOdoCm(), 1);
-    Serial.println(" cm of following");
+    Serial.println(lineModeResultName(result));
     return result;
 }

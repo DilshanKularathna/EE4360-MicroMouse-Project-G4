@@ -12,5 +12,6 @@ void  gyroUpdate();       // call often: integrates yaw
 float gyroYaw();          // degrees
 float gyroRate();         // deg/s
 void  gyroResetYaw();
+void  gyroShiftYaw(float delta);   // yaw += delta (move the zero without losing the measured error)
 
 #endif // GYRO_H
