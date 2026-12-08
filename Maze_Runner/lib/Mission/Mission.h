@@ -11,13 +11,16 @@
 //                          MAZE_SLOT_SMALL. The robot stops on the marker, facing the line.
 //   2. missionLine()       find the line after the marker, follow it to its end (back on the
 //                          black floor), stop.
-//   3. (next)              explore the 9x9 maze from the end of the line.
+//   3. missionMainMaze()   map the 9x9 from the end special cell (its start cell) until the
+//                          white goal cell; save the map in EEPROM slot MAZE_SLOT_MAIN.
+//   Speed run: goalRun() / otgGoalRun() on the saved 9x9 map, chosen with the DIP switch.
 //
 // Each stage sets the driveOpt / mazeOpt fields it needs; the rest (dead-end centring etc.)
 // stays as the sketch set it. Call lineBegin() once in setup() first.
 
 // Stage 1. Waits for the hand signal (inside exploreMaze). true = special cell found, map saved.
-bool missionSmallMaze(uint8_t size = 4);
+// patternStop = false: the special cell is found from the map only (the maze exit, method A).
+bool missionSmallMaze(uint8_t size = 4, bool patternStop = true);
 
 // Stage 2. finishMarker = true right after stage 1 (the move may have stopped in the middle of
 // the pattern); false when the robot was placed by hand on the second white strip.
@@ -33,6 +36,41 @@ LineModeResult missionLine(bool finishMarker);
 void missionCentreEndCell();
 
 // Stages 1 + 2 in a row (one hand signal). true = the line was followed to its end.
-bool missionSmallAndLine(uint8_t size = 4);
+bool missionSmallAndLine(uint8_t size = 4, bool patternStop = true);
+
+// Stage 3. fromLine = true right after missionLine() (already centred on the end special cell,
+// no hand signal); false = placed there by hand facing the 9x9, waits for the hand signal.
+// true = white cell found, robot stopped on it, map saved.
+bool missionMainMaze(bool fromLine, bool exploreAll = false);   // exploreAll: map every reachable cell
+
+// Competition firmware entry, DIP switch read once at reset (SW1 = bit 0):
+//   all off       full run: 4x4 -> line -> 9x9 mapping (start bottom-left of the 4x4)
+//   SW1           line + 9x9 mapping (start on the special cell facing the line)
+//   SW3           9x9 mapping only (start on the end special cell facing the 9x9)
+//   SW2           speed runs on the saved 9x9 map (start on the end special cell facing the 9x9)
+//   SW2 + SW3     the same with on-the-go turns
+//   SW4           IR calibration: slide the robot by hand for 8 s, saved in EEPROM (LED shows result)
+//   SW4 + SW1     forget the IR calibration (back to the config.h values)
+//   all on        erase both saved maps
+// After a 9x9 mapping, or in the speed-run settings, every hand signal starts one speed run.
+void missionMain();
+
+// Line start -> 9x9 only (no 4x4): DIP SW1-SW3 (SW4 ignored). All off = mapping run (line, end cell,
+// whole 9x9 mapped, map saved); SW1 = fast run (line, end cell, shortest route at fast speed).
+// Details in Mission.cpp.
+void missionLineMain();
+
+// Complete competition firmware (env:mission_run). DIP read at reset, SW4 ignored (faulty):
+//   all off       MAPPING RUN: 4x4 (any cell, any facing) -> special cell = the 4x4 exit -> line ->
+//                 end special cell -> WHOLE 9x9 mapped -> stops on the white cell, map saved.
+//                 Then: robot back in its 4x4 start cell + hand signal = fast run (no reset needed).
+//   SW1           FAST RUN: robot in the 4x4 cell the mapping run started from, SAME facing ->
+//                 known route to the 4x4 exit -> line -> end cell -> shortest route to the white
+//                 cell, fast speed (saved maps). Hand signal = again.
+//   SW1+SW2       fast run from the start special cell (facing the line), 4x4 skipped
+//   SW2           line + whole 9x9 mapping (robot on the start special cell): if the 4x4 part fails
+//   SW3           whole 9x9 mapping only (robot on the end special cell facing the 9x9)
+//   SW1+SW2+SW3   erase the saved 9x9 map
+void missionRunMain();
 
 #endif // MISSION_H

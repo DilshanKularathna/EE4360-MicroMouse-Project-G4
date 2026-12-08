@@ -28,6 +28,8 @@ void useSpeed(const SpeedProfile &p) {
 
 long  lastMoveL = 0, lastMoveR = 0;
 bool  lastMoveOk      = true;
+bool  lastMoveTimedOut = false;
+float lastMoveYawDev   = 0.0f;
 float mazeOdoCm       = 0.0f;
 bool  lineModePending = false;
 
@@ -53,6 +55,7 @@ void moveForwardCells(uint8_t cells) {
     const float rampMs   = activeSpeed->rampMs;
     const float decelCm  = activeSpeed->decelCm;
     const float steerLim = activeSpeed->steerMax;
+    if (gyroReady()) gyroCheck();   // sensor reset by a supply dip? wake it before the move
     resetEncoders();
     if (driveOpt.whiteCheck) whiteMoveReset();
     headingFixClear();
@@ -259,7 +262,8 @@ void moveForwardCells(uint8_t cells) {
 
         if (driveOpt.lineMarker && micros() - lastIrCheck >= 3000) {   // marker check every 3 ms
             lastIrCheck = micros();
-            if (markerUpdate(mazeOdoCm + (leftPos + rightPos) / 2.0f / TICKS_PER_CM) == MARKER_FOUND) {
+            if (markerUpdate(mazeOdoCm + (leftPos + rightPos) / 2.0f / TICKS_PER_CM) == MARKER_FOUND &&
+                driveOpt.markerStop) {
                 Serial.println(F("Special cell found - stopping the move"));
                 lineModePending = true;
                 reached = true;
@@ -371,6 +375,8 @@ void moveForwardCells(uint8_t cells) {
         Serial.print(F(" ms="));           Serial.print(millis() - startTime);
         Serial.println(reached ? F("") : F(" (TIMEOUT)"));
     }
-    lastMoveOk = reached && (!gyroReady() || fabs(gyroYaw() - headingRef) < MOVE_MAX_YAW_DEV);
+    lastMoveTimedOut = !reached;
+    lastMoveYawDev   = gyroReady() ? gyroYaw() - headingRef : 0.0f;
+    lastMoveOk = reached && (!gyroReady() || fabs(lastMoveYawDev) < MOVE_MAX_YAW_DEV);
     headingFixAfterMove(lastMoveOk);
 }

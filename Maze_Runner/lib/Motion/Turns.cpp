@@ -7,6 +7,7 @@
 #include "LineFollower.h"
 #include "Sensing.h"
 #include "StraightMove.h"
+#include "EventLog.h"
 
 float headingRef = 0.0f;
 
@@ -35,8 +36,33 @@ void turnBy(float delta) {
         turnDegrees(delta);
         return;
     }
+    gyroCheck();                          // sensor reset by a supply dip? wake it first
+    gyroUpdate();
+    // Before the turn the robot points at headingRef within a few degrees. A much larger error
+    // means the yaw itself is wrong (bad readings): turning by it would spin the robot round
+    // and round. Trust the map heading instead and turn by the plain angle.
+    float off = gyroYaw() - headingRef;
+    if (fabs(off) > HEADING_JUMP_MAX_DEG) {
+        Serial.print(F("  GYRO: yaw ")); Serial.print(off, 0);
+        Serial.println(F(" deg off the heading before a turn - yaw wrong, reset to the heading"));
+        elog.print(F("GYRO yaw off ")); elog.print((int)off); elog.println(F(" deg before a turn - reset"));
+        gyroShiftYaw(-off);
+    }
     headingRef += delta;
-    turnDegrees(headingRef - gyroYaw());
+    TurnResult r = turnDegreesWith(headingRef - gyroYaw(), TURN_KP, TURN_MIN_DUTY, TURN_SPEED);
+    if (r.gyroFailed || r.timedOut || fabs(r.finalError) > 8.0f) {
+        Serial.print(F("  TURN ")); Serial.print((int)delta);
+        Serial.print(r.gyroFailed ? F(": GYRO FAILED - finished on the encoders") :
+                     r.timedOut   ? F(": TIMED OUT, error ") : F(": error "));
+        if (!r.gyroFailed) Serial.print(r.finalError, 1);
+        Serial.print(F(" (gyro resets ")); Serial.print(gyroResets());
+        Serial.print(F(", bad reads ")); Serial.print(gyroReadErrors()); Serial.println(')');
+        elog.print(F("turn ")); elog.print((int)delta);
+        elog.print(r.gyroFailed ? F(" GYRO FAIL") : r.timedOut ? F(" TIMEOUT err ") : F(" err "));
+        if (!r.gyroFailed) elog.print((int)r.finalError);
+        elog.print(F(" ms ")); elog.print(r.timeMs);
+        elog.print(F(" gr ")); elog.print(gyroResets()); elog.print('/'); elog.println(gyroReadErrors());
+    }
 }
 
 long encAvg() {

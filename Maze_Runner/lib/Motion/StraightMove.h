@@ -18,6 +18,7 @@ struct DriveOptions {
     bool    holdFix          = true;    // after a move: correct headingRef from the held centring angle
     bool    whiteCheck       = false;   // sample the IR array for the white cell (needs lineBegin())
     bool    lineMarker       = false;   // watch for the special-cell pattern (needs lineBegin())
+    bool    markerStop       = true;    // ...and stop the move on it (false: only count white floor)
     bool    plotHeading      = false;   // Teleplot target_deg / yaw_deg / steering_pct (stage 3)
     uint8_t logMove          = 0;       // 0 = off, 1 = text lines, 2 = Teleplot lines
 };
@@ -37,6 +38,8 @@ void moveForwardCells(uint8_t cells);   // several cells in one continuous move
 // ---- Results of the last move ----
 extern long  lastMoveL, lastMoveR;      // encoder counts at the end of the last move
 extern bool  lastMoveOk;                // false = timed out or ended far off its heading
+extern bool  lastMoveTimedOut;          // why: the move timed out...
+extern float lastMoveYawDev;            // ...and/or ended this far off its heading (deg)
 extern float mazeOdoCm;                 // distance driven in straight moves, kept across moves
 extern bool  lineModePending;           // the special-cell pattern was found during a move
 

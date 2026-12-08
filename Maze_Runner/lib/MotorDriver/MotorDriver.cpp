@@ -93,8 +93,9 @@ static void turnByEncoders(float degrees) {
 // Closed loop on the gyro: slows down near the target and corrects overshoot.
 // The calibrated tick count is used as a safety limit.
 TurnResult turnDegreesWith(float degrees, float kp, int minDuty, int maxDuty) {
-    TurnResult res = {0.0f, 0.0f, 0, false};
+    TurnResult res = {0.0f, 0.0f, 0, false, false};
     unsigned long start = millis();
+    if (gyroReady()) gyroCheck();   // sensor reset by a supply dip? wake it before trusting it
 
     if (!gyroReady()) {
         turnByEncoders(degrees);
@@ -116,6 +117,23 @@ TurnResult turnDegreesWith(float degrees, float kp, int minDuty, int maxDuty) {
 
         gyroUpdate();
         float yaw  = gyroYaw() - startYaw;               // angle turned so far
+
+        // Gyro failed (stopped answering / reset by a supply dip): the wheels turn the robot but
+        // the yaw does not follow, so the target is never reached and the robot spins.
+        // Finish the turn on the encoder count and put the yaw where the turn ended.
+        float encDeg = encoderTicks() * 90.0f / ticks90;
+        if (encDeg > GYRO_FAIL_MIN_DEG && fabs(yaw) < GYRO_FAIL_FRACTION * encDeg) {
+            res.gyroFailed = true;
+            long target = (long)(ticks90 * fabs(degrees) / 90.0f);
+            while (encoderTicks() < target && millis() - start < 6000) spin(dir, TURN_SPEED);
+            stopMotors();
+            delay(300);
+            gyroCheck();
+            gyroShiftYaw(startYaw + degrees - gyroYaw());
+            res.timeMs     = millis() - start;
+            res.finalError = 0.0f;   // not measurable without the gyro
+            return res;
+        }
         float past = dir * (yaw - degrees);              // > 0 = past the target
         if (past > res.overshoot) res.overshoot = past;
 
@@ -176,9 +194,9 @@ void moveDistanceCM(float distanceCM, int speed) {
 
     long targetCounts = (long)(distanceCM / CM_PER_COUNT);
 
-    Serial.print("Moving forward ");
+    Serial.print(F("Moving forward "));
     Serial.print(distanceCM);
-    Serial.print("cm - Target counts: ");
+    Serial.print(F("cm - Target counts: "));
     Serial.println(targetCounts);
 
     resetEncoders();
@@ -186,7 +204,7 @@ void moveDistanceCM(float distanceCM, int speed) {
     while (abs(leftEncoderCount) < targetCounts || abs(rightEncoderCount) < targetCounts) {
         float currentFront = readUltrasonic(PIN_ULTRA_FRONT_TRIG, PIN_ULTRA_FRONT_ECHO);
         if (currentFront < FRONT_OBSTACLE) {
-            Serial.println("Front obstacle detected during forward move! Stopping.");
+            Serial.println(F("Front obstacle detected during forward move! Stopping."));
             stopMotors();
             isMovingForward = false;
             return;
@@ -199,9 +217,9 @@ void moveDistanceCM(float distanceCM, int speed) {
     stopMotors();
     delay(200);
 
-    Serial.print("Forward completed - L: ");
+    Serial.print(F("Forward completed - L: "));
     Serial.print(leftEncoderCount);
-    Serial.print(" R: ");
+    Serial.print(F(" R: "));
     Serial.println(rightEncoderCount);
 
     isMovingForward = false;

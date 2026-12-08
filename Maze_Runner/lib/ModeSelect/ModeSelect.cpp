@@ -45,13 +45,13 @@ const char *modeName(uint8_t mode) {
 
 void modePrint(uint8_t mode) {
     for (uint8_t i = 0; i < 4; i++) {
-        Serial.print("SW");
+        Serial.print(F("SW"));
         Serial.print(i + 1);
         Serial.print((mode & (1 << i)) ? "=on  " : "=off ");
     }
-    Serial.print("-> ");
+    Serial.print(F("-> "));
     Serial.print(mode);
-    Serial.print(" (");
+    Serial.print(F(" ("));
     Serial.print(modeName(mode));
-    Serial.println(")");
+    Serial.println(F(")"));
 }

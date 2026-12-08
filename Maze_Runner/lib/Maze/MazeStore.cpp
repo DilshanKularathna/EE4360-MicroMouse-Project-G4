@@ -1,5 +1,6 @@
 #include "MazeStore.h"
 #include <EEPROM.h>
+#include "EventLog.h"   // the run log writes EEPROM in the background: pause it here
 
 static const uint16_t MAZE_MAGIC   = 0x4D5A;   // "MZ"
 static const uint8_t  MAZE_VERSION = 1;        // change when MazeData changes
@@ -36,16 +37,20 @@ bool mazeSave(const Maze &maze, uint8_t slot) {
     s.version  = MAZE_VERSION;
     s.data     = maze.data();
     s.checksum = checksumOf(s.data);
+    elogHold();
     EEPROM.put(addr, s);   // put() only rewrites bytes that changed
 
     StoredMaze back;
     EEPROM.get(addr, back);
+    elogRelease();
     return valid(back) && back.checksum == s.checksum;
 }
 
 bool mazeLoad(Maze &maze, uint8_t slot) {
     StoredMaze s;
+    elogHold();
     EEPROM.get(slotAddr(slot), s);
+    elogRelease();
     if (!valid(s)) return false;
     maze.load(s.data);
     return true;
@@ -53,6 +58,8 @@ bool mazeLoad(Maze &maze, uint8_t slot) {
 
 void mazeErase(uint8_t slot) {
     const int addr = slotAddr(slot);
+    elogHold();
     EEPROM.update(addr, 0xFF);       // breaks the magic: no valid map any more
     EEPROM.update(addr + 1, 0xFF);
+    elogRelease();
 }

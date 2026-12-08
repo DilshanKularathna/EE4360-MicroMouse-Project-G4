@@ -2,11 +2,13 @@
 // The 9x9 maze stage will be added here once these two work.
 //
 // MISSION_STAGE (build flag, platformio.ini):
-//   0  stages 1 + 2 in a row: start in the bottom-left cell of the 4x4 facing North, one hand
-//      signal; maps until the special cell, saves the map (EEPROM slot 1), follows the line, stops
+//   0  competition firmware: the DIP switch picks the run (missionMain(), see Mission.h);
+//      all off = 4x4 -> line -> 9x9 mapping, SW2 = speed runs on the saved 9x9 map
 //   1  stage 1 only: maps until the special cell and stops on it
 //   2  stage 2 only: place the robot on the special cell (on / just before the second white
 //      strip, facing the line), hand signal; finds the line, follows it, stops at its end
+//   3  stage 3 only: place the robot on the end special cell facing the 9x9, hand signal
+//   4  stages 1 + 2 in a row only (the old mission_full)
 // Press reset for another run.
 //
 //   pio run -e mission_full  -t upload
@@ -24,6 +26,7 @@
 #include "StraightMove.h"
 #include "MazeNav.h"
 #include "Mission.h"
+#include "EventLog.h"
 
 float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 
@@ -39,8 +42,13 @@ float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 #endif
 
 void setup() {
+    elogStackPaint(); // stack check for the run log (lib/EventLog)
     Serial.begin(115200);
     delay(1000);
+    elogDump();       // run log of the last run (lib/EventLog): plug in USB + tools/dump_log.ps1
+#if MISSION_STAGE != 0 && MISSION_STAGE != 5 && MISSION_STAGE != 6
+    elogEnable();     // stages 0, 5 and 6 decide from the DIP switch
+#endif
 
     initEncoders();
     lineBegin();
@@ -82,9 +90,17 @@ void loop() {
         Serial.println(F("Place the robot on the special cell facing the line, then hand signal."));
         waitForHandSignal();
         missionLine(false);
-    } else {
+    } else if (MISSION_STAGE == 3) {
+        missionMainMaze(false);
+    } else if (MISSION_STAGE == 6) {
+        missionRunMain();                  // complete run: 4x4 -> line -> 9x9 mapping / fast run (DIP)
+    } else if (MISSION_STAGE == 5) {
+        missionLineMain();                 // line start -> 9x9, mapping / fast run by DIP SW1-SW3
+    } else if (MISSION_STAGE == 4) {
         bool ok = missionSmallAndLine(SMALL_MAZE_SIZE);
         Serial.println(ok ? F("=== SMALL MAZE + LINE DONE ===") : F("=== RUN STOPPED ==="));
+    } else {
+        missionMain();                     // DIP switch picks the run (lib/Mission/Mission.h)
     }
     stopMotors();
     Serial.println(F("Press reset for another run."));

@@ -79,6 +79,10 @@ const float TICKS_PER_180_DEG    = 956.0f;    // provisional: 2 x 90 deg, not me
 // --- Gyro ---
 // Gyro scale: 5 full turns read 1747 deg instead of 1800 -> multiply by 1800/1747
 #define GYRO_SCALE               1.030f
+#define GYRO_MAX_RATE            700.0f       // deg/s; faster = a bad reading (turns reach ~300)
+#define GYRO_FAIL_MIN_DEG        40.0f        // turn: the encoders say this far but...
+#define GYRO_FAIL_FRACTION       0.4f         // ...the gyro saw less than this part of it -> gyro failed
+#define HEADING_JUMP_MAX_DEG     45.0f        // heading error before a turn above this = the gyro yaw is wrong
 
 // --- Ultrasonic correction: real_cm = (raw_cm - offset) / scale ---
 #define ULTRA_FRONT_SCALE          0.928f
@@ -89,6 +93,14 @@ const float TICKS_PER_180_DEG    = 956.0f;    // provisional: 2 x 90 deg, not me
 #define ULTRA_RIGHT_OFFSET         4.35f   // was 4.72: centred robot read L=3.05 R=2.65 (2026-11-27)
 
 // --- IR array (from ir_02.cpp 'c' command, pins A7..A0). Raw reads HIGH on black ---
+// Note (2026-12-07): with WHITE_VALUES[0] = 805 sensor 0's threshold (913) sits above the black
+// floor (~905), so it reads the floor as white and the end-cell skew is usually not measured.
+// 740 was tried and reverted by the user.
+// These are the DEFAULTS. A calibration made on the robot (mission firmware, DIP SW4: slide it by
+// hand on battery) is saved in EEPROM at IR_CAL_ADDR and used instead (lineBegin()).
+#define IR_CAL_ADDR        4000      // EEPROM: after the small-maze map slot (3584 + ~100)
+#define IR_CAL_MS          8000      // hand-slide calibration time
+#define IR_CAL_MIN_RANGE   150       // black - white below this = sensor not swept / bad: not saved
 const int WHITE_VALUES[8] = {805, 722, 731, 733, 720, 727, 743, 740};
 const int BLACK_VALUES[8] = {1022, 1017, 1020, 1019, 1017, 1016, 1018, 1017};
 
@@ -280,6 +292,10 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define LINE_PIVOT_OUTER     40.0f   // duty % outer wheel (forward)
 #define LINE_PIVOT_INNER     30.0f   // duty % inner wheel (backward; also brakes the robot)
 #define LINE_PIVOT_EXIT_ERROR 1500   // |error| below this = line found again (sensor 2..5)
+// At the end of a pivot the robot is still spinning and swings past the line (run 2026-12-07:
+// out to pos 5043). A short counter-rotation stops the spin before the PID takes over.
+#define LINE_PIVOT_BRAKE_MS   40     // 0 = no brake
+#define LINE_PIVOT_BRAKE_DUTY 30.0f  // duty % on both wheels, against the pivot
 #define LINE_SENSOR_EXPONENT 2.5f
 #define LINE_LOST_SUM        200     // total normalised value below this = line lost
 #define LINE_IS_WHITE        0       // 0 = black line on white (as tuned), 1 = white line on black
@@ -301,6 +317,7 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define MARKER_B_MAX_CM      16.0f
 #define MARKER_W2_CONFIRM_CM 1.5f    // second white strip seen this long = marker found
 #define MARKER_FINISH_MAX_CM 30.0f   // a move ended mid-pattern: drive at most this far to finish it
+#define SPECIAL_WHITE_MIN_CM 3      // method B check: white (cm) expected when driving into the special cell
 #define LINE_SEARCH_DUTY     20      // duty % used to drive straight while looking for the line
 #define LINE_SEARCH_MAX_CM   60.0f   // give up if no line is found within this distance
 #define LINE_FOUND_CM        1.0f    // line pattern must last this long to count as found

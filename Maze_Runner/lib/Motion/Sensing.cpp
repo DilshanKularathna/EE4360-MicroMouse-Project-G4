@@ -1,3 +1,4 @@
+#include "EventLog.h"
 #include "Sensing.h"
 #include "config.h"
 #include "Ultrasonic.h"
@@ -63,6 +64,7 @@ void waitForHandSignal() {
         delay(60);
     }
     Serial.println(F("Hand seen - take it away."));
+    elogStart();   // run log in EEPROM (only in firmware that called elogEnable())
     while (readUltrasonic(PIN_ULTRA_FRONT_TRIG, PIN_ULTRA_FRONT_ECHO) < 10.0f) delay(60);
     Serial.println(F("Starting in 3 s. Keep clear and do not touch the robot."));
     delay(3000);
