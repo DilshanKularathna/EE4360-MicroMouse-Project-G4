@@ -67,6 +67,7 @@ void missionLineMain();
 //   SW1           FAST RUN: robot in the 4x4 cell the mapping run started from, SAME facing ->
 //                 known route to the 4x4 exit -> line -> end cell -> shortest route to the white
 //                 cell, fast speed (saved maps). Hand signal = again.
+//   SW1+SW3       the SW1 fast run, but the 9x9 with on-the-go turns (lib/OtgTurn, duty 70)
 //   SW1+SW2       fast run from the start special cell (facing the line), 4x4 skipped
 //   SW2           line + whole 9x9 mapping (robot on the start special cell): if the 4x4 part fails
 //   SW3           whole 9x9 mapping only (robot on the end special cell facing the 9x9)
