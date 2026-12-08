@@ -156,6 +156,9 @@ struct SpeedProfile {
 //                                  duty  hdgKp hdgKd wallGain wallMax ffHigh ffLow  ramp  decel steerMax
 // Tuned 2026-11-30 with stages 3 + 4 (gains measured at duty 30, used at 35):
 const SpeedProfile SPEED_EXPLORE = {35.0f, 2.0f, 0.0f,  1.5f,   10.0f,  1.0f, -1.5f, 150.0f, 5.0f, 5.0f};
+// Mission mapping (4x4 + 9x9), a little faster than SPEED_EXPLORE: same gains, ramp and slow-down
+// scaled with the speed (2026-12-08, NOT tuned yet). Back to 35: -DMISSION_MAP_SPEED=SPEED_EXPLORE
+const SpeedProfile SPEED_MAP     = {40.0f, 2.0f, 0.0f,  1.2f,    8.0f,  1.0f, -1.5f, 240.0f, 8.0f, 6.0f};
 // NOT tuned yet - starting values. Tune with tune3_gyro_fast, then tune4_walls_fast:
 const SpeedProfile SPEED_FAST    = {60.0f, 2.0f, 0.03f, 0.8f,    6.0f,  1.0f, -1.5f, 400.0f, 12.0f, 8.0f};
 // NOT tuned yet - one step above SPEED_FAST (longer ramp/decel, softer wall steering).
@@ -318,14 +321,22 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define MARKER_W2_CONFIRM_CM 1.5f    // second white strip seen this long = marker found
 #define MARKER_FINISH_MAX_CM 30.0f   // a move ended mid-pattern: drive at most this far to finish it
 #define SPECIAL_WHITE_MIN_CM 3      // method B check: white (cm) expected when driving into the special cell
-#define LINE_SEARCH_DUTY     20      // duty % used to drive straight while looking for the line
+#define LINE_SEARCH_DUTY     50      // duty % used to drive straight while looking for the line
 #define LINE_SEARCH_MAX_CM   60.0f   // give up if no line is found within this distance
 #define LINE_FOUND_CM        1.0f    // line pattern must last this long to count as found
+// Fast run from the 4x4: the line starts a fixed distance from the exit cell centre. The mapping
+// run (and the first fast run without it) saves that distance in EEPROM; later fast runs drive
+// up to LINE_APPROACH_MARGIN_CM before it at LINE_APPROACH_DUTY, then search at LINE_SEARCH_DUTY.
+// The line check runs the whole time, so a line seen early still ends the search.
+#define LINE_APPROACH_DUTY      50.0f // duty % of the fast part (keep >= LINE_SEARCH_DUTY)
+#define LINE_APPROACH_MARGIN_CM 5.0f  // slow search starts this far before the saved line distance
+#define LINE_APPROACH_RAMP_MS   200   // duty rises from LINE_SEARCH_DUTY to LINE_APPROACH_DUTY in this time
+#define LINE_APPROACH_DECEL_CM  4.0f  // ...and falls back to LINE_SEARCH_DUTY over this distance
 #define LINE_END_SENSORS     6       // this many sensors black = back on the black maze floor
 #define LINE_END_MAX_CONTRAST 60     // ...and max-min raw below this (floor 20-50; grey background + line 70-130)
 #define LINE_END_ZONE_CM     3.0f    // ...for at least this distance = end of the line: stop following,
                                      // drive straight slowly over the end special cell
-#define LINE_END_DUTY        20.0f   // duty % over the end special cell (encoder-synced straight drive)
+#define LINE_END_DUTY        50.0f   // duty % over the end special cell (encoder-synced straight drive)
 // Centring on the end special cell (= 9x9 start cell, walls left and right only, no front/back wall):
 // forward from the marker (middle of the black square = cell centre), sideways on the left wall.
 #define IR_ARRAY_AHEAD_CM    10.5f   // IR sensor line (= robot front) is this far in front of the wheel axle (measured)
@@ -335,9 +346,12 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define SKEW_DEBOUNCE_CM     0.3f    // a sensor's new colour must last this far to count as an edge
 #define SKEW_MATCH_CM        3.0f    // sensor 0 / sensor 7 crossings further apart are not the same edge (~27 deg)
 #define SKEW_MIN_DEG         1.0f    // smaller skew: no correction turn
-#define SKEW_MAX_DEG         20.0f   // larger skew: measurement not trusted, no correction turn
+#define SKEW_MAX_DEG         8.0f    // larger skew: measurement not trusted, no correction turn
+                                     // (robot enters nearly straight; was 20)
 #define MARKER_CENTRE_OFFSET_CM 0.0f // cell centre minus black-square middle (+ = further along)
 #define END_CENTRE_MAX_CM    12.0f   // largest forward/back correction (larger = something is wrong)
+#define END_SIDE_OK_CM       1.0f    // |L - R| / 2 up to this = centred sideways, no left-wall turns
+                                     // (-1 = always centre on the left wall)
 #define LINE_END_MARKER_MAX_CM 45.0f // no end special cell within this distance = stop anyway
                                      // (black part ~12 + white 3.5 + black 12 + white 3.5 cm)
 #define LINE_MIN_FOLLOW_CM   30.0f   // no 'line ended' check until this far along the line (ramp at the start lifts the IR array)

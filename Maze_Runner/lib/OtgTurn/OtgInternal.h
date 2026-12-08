@@ -2,6 +2,7 @@
 #define OTG_INTERNAL_H
 
 #include <Arduino.h>
+#include "OtgTurn.h"
 
 // Shared by OtgTurn.cpp (single-turn test), OtgRoute.cpp (goal run) and OtgLogStore.cpp
 // (EEPROM copy of the last run). Not for sketches.
@@ -20,8 +21,11 @@ struct OtgSample {
 
 void  otgReadCounts(long &l, long &r);
 void  otgPushReading(float *buf, float d);       // add a side reading to a 3-reading buffer
-float otgWallYawOffset(float l, float r);       // heading offset (deg) from the side walls
-void  otgWallBias(float &bias, float l, float r, float rate, float dt);   // slow heading correction
+float otgWallYawOffset(const OtgParams &p, float l, float r);   // heading offset (deg) from the side walls
+void  otgWallBias(const OtgParams &p, float &bias, float l, float r, float rate, float dt);   // slow heading correction
+
+OtgParams otgParams70();   // OtgProfile70.cpp
+OtgParams otgParams80();   // OtgProfile80.cpp
 
 void       otgLogReset();
 void       otgLogAdd(unsigned long t, float d, float yaw, float rate, uint8_t phase, uint8_t leg,

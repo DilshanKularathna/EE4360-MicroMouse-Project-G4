@@ -3,7 +3,7 @@
 
 // ======================================================================================
 // ON-THE-GO RUN: DUTY-70 PROFILE (first estimate, 2026-12-04, not yet tested).
-// Included at the top of OtgTurnConfig.h when OTG_PROFILE_70 is 1. Every value here overrides the
+// Included at the top of OtgTurnConfig.h when OTG_PROFILE is 70. Every value here overrides the
 // one in OtgTurnConfig.h; everything not listed here is taken from OtgTurnConfig.h unchanged.
 // Your own values: OtgTurnConfig.h (and an untouched copy in OtgTurnConfig.h.bak).
 //
@@ -41,7 +41,9 @@
 #endif
 
 #ifndef OTG_PIVOT_LEAD_CM
-#define OTG_PIVOT_LEAD_CM  2.0f    // tune 3: back to 2.0 (tune 2: 2.5 with skew 0.5 = left 3.0 hit the inner post).
+#define OTG_PIVOT_LEAD_CM  1.8f    // 2026-12-08: route run = lead AT CRUISE SPEED, scaled down with the speed at
+                                   // the turn (40 cm/s -> x0.62). Tune it on turns after long legs.
+                                   // tune 3: back to 2.0 (tune 2: 2.5 with skew 0.5 = left 3.0 hit the inner post).
                                    // version 1: 2.0. Was 0.0: start the turn earlier to cover the inner wheel's stop
                                    // (seen 2-3 cm late; kept at 2.0 because 1.0 at duty 40 made the
                                    // inner tyre touch the post - raise to 2.5 if exits still go outward)
@@ -52,7 +54,7 @@
 #endif
 
 #ifndef OTG_PIVOT_YAW_COMP
-#define OTG_PIVOT_YAW_COMP 0.2f    // tune 3: cm later per deg already rotated toward the turn (max 2.5 cm).
+#define OTG_PIVOT_YAW_COMP 0.3f    // tune 3: cm later per deg already rotated toward the turn (max 2.5 cm).
 #endif                             // U-turn still exits on the inner side -> 0.3; on the outer side -> 0.1
 
 #ifndef OTG_END_LEAD_S

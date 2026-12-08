@@ -25,15 +25,19 @@ bool missionSmallMaze(uint8_t size = 4, bool patternStop = true);
 // Stage 2. finishMarker = true right after stage 1 (the move may have stopped in the middle of
 // the pattern); false when the robot was placed by hand on the second white strip.
 // On success (stopped on the end special cell) it also centres the robot on that cell.
-LineModeResult missionLine(bool finishMarker);
+// sideTurns: passed to missionCentreEndCell().
+// fastCm > 0: the line search drives the first fastCm faster (runLineMode).
+// Prints the per-phase times (line mode + centring) on Serial and in the run log.
+LineModeResult missionLine(bool finishMarker, bool sideTurns = true, float fastCm = 0.0f);
 
 // Centre on the end special cell (= 9x9 start cell; walls left and right, open ahead and behind).
 // 1. Square up: turn by the skew measured from the band edges (outer IR sensors).
 // 2. Forward: from the marker bands (black-square middle = cell centre, IR array
 //    IR_ARRAY_AHEAD_CM in front of the axle).
-// 3. Sideways: turn left, centre on the left wall with the front sensor, turn back.
+// 3. Sideways: if off centre, turn left, centre on the left wall with the front sensor, turn back.
+//    sideTurns = false: step 3 is skipped (no 90 turns); steps 1 and 2 still run.
 // Ends square to the cell, facing 9x9 North, gyro yaw reset to 0.
-void missionCentreEndCell();
+void missionCentreEndCell(bool sideTurns = true);
 
 // Stages 1 + 2 in a row (one hand signal). true = the line was followed to its end.
 bool missionSmallAndLine(uint8_t size = 4, bool patternStop = true);
@@ -60,17 +64,25 @@ void missionMain();
 // Details in Mission.cpp.
 void missionLineMain();
 
-// Complete competition firmware (env:mission_run). DIP read at reset, SW4 ignored (faulty):
+// Complete competition firmware (env:mission_run). DIP read at reset (SW4 used unless built with
+// -DMISSION_IGNORE_SW4=1, then settings 8-11 are not reachable):
+// On-the-go settings: the 4x4 part is on-the-go too (MISSION_OTG_4X4, MISSION_OTG_4X4_PROFILE).
+// No centring in the 4x4 start cell (MISSION_START_CENTRE): place the axle on the cell centre.
 //   all off       MAPPING RUN: 4x4 (any cell, any facing) -> special cell = the 4x4 exit -> line ->
-//                 end special cell -> WHOLE 9x9 mapped -> stops on the white cell, map saved.
+//                 end special cell -> 9x9 mapped (until the fastest route is proven) -> map saved.
 //                 Then: robot back in its 4x4 start cell + hand signal = fast run (no reset needed).
 //   SW1           FAST RUN: robot in the 4x4 cell the mapping run started from, SAME facing ->
 //                 known route to the 4x4 exit -> line -> end cell -> shortest route to the white
-//                 cell, fast speed (saved maps). Hand signal = again.
-//   SW1+SW3       the SW1 fast run, but the 9x9 with on-the-go turns (lib/OtgTurn, duty 70)
-//   SW1+SW2       fast run from the start special cell (facing the line), 4x4 skipped
-//   SW2           line + whole 9x9 mapping (robot on the start special cell): if the 4x4 part fails
-//   SW3           whole 9x9 mapping only (robot on the end special cell facing the 9x9)
+//                 cell, stop-and-turn at MISSION_GOAL_SPEED (saved maps). Hand signal = again.
+//   SW1+SW3       the SW1 fast run, 9x9 with on-the-go turns, profile 70 (OtgTurnConfig70.h)
+//   SW2+SW3       the SW1 fast run, 9x9 with on-the-go turns, profile 80 (OtgTurnConfig80.h)
+//   SW4           as SW1+SW3 (70), but no 90-turn sideways centring on the end special cell
+//   SW4+SW1       as SW2+SW3 (80), but no 90-turn sideways centring on the end special cell
+//   SW1+SW2       fast run from the start special cell (facing the line), 4x4 skipped, stop-and-turn
+//   SW4+SW2       fast run from the start special cell, 9x9 on-the-go, profile 70 (for tuning)
+//   SW4+SW1+SW2   fast run from the start special cell, 9x9 on-the-go, profile 80 (for tuning)
+//   SW2           line + 9x9 mapping (robot on the start special cell): if the 4x4 part fails
+//   SW3           9x9 mapping only (robot on the end special cell facing the 9x9)
 //   SW1+SW2+SW3   erase the saved 9x9 map
 void missionRunMain();
 

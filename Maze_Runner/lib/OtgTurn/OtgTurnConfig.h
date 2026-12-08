@@ -6,6 +6,8 @@
 //   0  = only the values in this file (a copy of this file as it was: OtgTurnConfig.h.bak)
 //   70 = OtgTurnConfig70.h (duty 70, worked 2026-12-04: 16.57 s; copy in OtgTurnConfig70.h.bak)
 //   80 = OtgTurnConfig80.h (duty 80, first estimate)
+// OTG_PROFILE sets otgDefaultParams(). otgProfileParams(70 / 80) gives either profile in any build
+// (env:mission_run picks it with the DIP switch). The profile files' values all go through OtgParams.
 #ifndef OTG_PROFILE
 #define OTG_PROFILE 70
 #endif
@@ -172,7 +174,7 @@
 #define OTG_FRONT_MAX_CORR_FAR 3.0f     // ... may move the position by at most this (echo risk)
 #define OTG_ROUTE_UNMAPPED_CM  30.0f    // "wall not in the map" stop: only readings closer than this
 #define OTG_ROUTE_SAMPLE_MS    75      // log sample period (160 samples = the last 12 s)
-#define OTG_LATERAL_MAX_CM     1.5f    // at each turn start the dead-reckoned sideways offset from the
+#define OTG_LATERAL_MAX_CM     0.0f    // at each turn start the dead-reckoned sideways offset from the
                                         // leg centre line is clamped to this (corridor clearance)
 #define OTG_ROUTE_TIMEOUT_MS   60000UL
 #define OTG_MAX_TURNS          24       // turns (and legs - 1) a route may have; RAM: 37 bytes each

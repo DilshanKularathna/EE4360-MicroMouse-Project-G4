@@ -85,6 +85,7 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
     const float half    = WHEELBASE_CM * 0.5f;
     const float R       = max(p.turnRadiusCm, half);
     const float k       = (R - half) / (R + half);
+    const float vCruise = max(OTG_V_PER_DUTY * p.cruiseDuty - OTG_V_OFFSET, 1.0f);   // cm/s, speed table
 
     // side readings to start with
     float lBuf[3], rBuf[3];
@@ -238,7 +239,7 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
             duty = min(duty, p.cruiseDuty);
             if (L.turnAfter == 0) {   // last leg: slow down and stop on the goal cell centre
                 float remaining = legCm - along;
-                float cap = OTG_END_DUTY + (p.cruiseDuty - OTG_END_DUTY) * remaining / OTG_DECEL_CM;
+                float cap = OTG_END_DUTY + (p.cruiseDuty - OTG_END_DUTY) * remaining / p.decelCm;
                 duty = max(min(duty, cap), OTG_END_DUTY);
                 if (remaining <= 0.3f) { done = true; break; }
             }
@@ -248,11 +249,11 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
                          (L.turnAfter == 0 || along < legCm - CELL_SIZE_CM * 0.5f - SIDE_SENSOR_AHEAD_CM - 1.0f);
             float target = hdg + bias;
             if (walls) {
-                otgWallBias(bias, sideL, sideR, rate, loopDt);
-                target += otgWallYawOffset(sideL, sideR);
+                otgWallBias(p, bias, sideL, sideR, rate, loopDt);
+                target += otgWallYawOffset(p, sideL, sideR);
             }
             float steerMax = afterTurn ? OTG_EXIT_STEER_MAX : OTG_CRUISE_STEER_MAX;
-            float steer = OTG_HEAD_KP * (yaw - target) + OTG_HEAD_KD * rate + OTG_FF_STEER;
+            float steer = OTG_HEAD_KP * (yaw - target) + p.headKd * rate + OTG_FF_STEER;
             steer = constrain(steer, -steerMax, steerMax);
             float lp = max(duty - steer, 0.0f);
             float rp = max(duty + steer, 0.0f);
@@ -267,9 +268,14 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
             // same way: the first exit is still turning) = the turn would cut the corner -> start later.
             // Runs 2026-12-04: turn 18 started 6-12 deg rotated and came out 1.5-3 cm on the inner side.
             float preRot  = L.turnAfter * (yaw - hdg - bias);   // deg, + = toward the turn
-            float yawComp = constrain(OTG_PIVOT_YAW_COMP * preRot, -OTG_PIVOT_YAW_COMP_MAX, OTG_PIVOT_YAW_COMP_MAX);
+            float yawComp = constrain(p.yawComp * preRot, -OTG_PIVOT_YAW_COMP_MAX, OTG_PIVOT_YAW_COMP_MAX);
+            // Lead scaled with the speed at the turn: the lead covers the roll before the inner wheel
+            // stops, and that roll grows with speed. p.pivotLeadCm = the lead at cruise speed. Runs
+            // 2026-12-04: turns after 1-cell legs (~40 cm/s, the robot is still ramping up after the
+            // last turn) came out 1-2 cm on the inner side with the lead tuned on ~62 cm/s turns.
+            float leadCm  = p.pivotLeadCm * constrain(vNow / vCruise, 0.0f, 1.0f);
             if (L.turnAfter != 0 &&
-                along >= legCm - R - (p.pivotLeadCm - L.turnAfter * OTG_PIVOT_LEAD_SKEW_CM - yawComp)) {
+                along >= legCm - R - (leadCm - L.turnAfter * p.leadSkewCm - yawComp)) {
                 // sideways position: the robot got past the posts, so it is within the clearance of
                 // the leg centre line. Nothing else corrects this, and after the turn it becomes the
                 // position along the next leg.

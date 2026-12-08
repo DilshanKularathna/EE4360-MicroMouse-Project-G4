@@ -16,6 +16,10 @@
 #include <EEPROM.h>
 #include "OtgRoute.h"
 
+#ifndef MISSION_MAP_SPEED
+#define MISSION_MAP_SPEED SPEED_MAP   // mapping speed row (config.h)
+#endif
+
 bool missionSmallMaze(uint8_t size, bool patternStop) {
     Serial.println(F("=== STAGE 1: small maze, until the special cell ==="));
     driveOpt.whiteCheck  = false;          // no white goal cell in the small maze
@@ -34,7 +38,9 @@ bool missionSmallMaze(uint8_t size, bool patternStop) {
     mazeOpt.storeSlot     = MAZE_SLOT_SMALL;
 
     elog.println(F("STAGE 1: small maze"));
+    useSpeed(MISSION_MAP_SPEED);
     bool ok = exploreMaze();
+    useSpeed(SPEED_EXPLORE);
     driveOpt.markerStop = true;
     stopMotors();
     if (!ok) Serial.println(F("STAGE 1 FAILED: special cell not reached (or map not saved)"));
@@ -42,21 +48,24 @@ bool missionSmallMaze(uint8_t size, bool patternStop) {
     return ok;
 }
 
-LineModeResult missionLine(bool finishMarker) {
+LineModeResult missionLine(bool finishMarker, bool sideTurns, float fastCm) {
     Serial.println(F("=== STAGE 2: line following ==="));
     elog.println(F("STAGE 2: line"));
     driveOpt.lineMarker = false;           // turns must not reset the marker bands (centring)
-    LineModeResult r = runLineMode(finishMarker);
+    LineModeResult r = runLineMode(finishMarker, nullptr, fastCm);
     stopMotors();
     lineModePending     = false;
     Serial.print(F("STAGE 2 result: ")); Serial.println(lineModeResultName(r));
     elog.print(F("STAGE 2 result: ")); elog.print(lineModeResultName(r));
     elog.print(F(", stack free ")); elog.println(elogStackFree());
-    if (r == LINE_DONE_END) missionCentreEndCell();
+    if (r == LINE_DONE_END) missionCentreEndCell(sideTurns);
+    // Where the time went (line mode + centring): one line on Serial and in the run log
+    phasePrint(Serial);
+    phasePrint(elog);
     return r;
 }
 
-void missionCentreEndCell() {
+void missionCentreEndCell(bool sideTurns) {
     Serial.println(F("=== Centring on the end special cell ==="));
     delay(300);                            // let the robot coast to a stop
 
@@ -67,6 +76,7 @@ void missionCentreEndCell() {
     // after any turn below, so turn errors stay measured and the next turns correct them.
     if (gyroReady()) { gyroCalibrate(100); gyroResetYaw(); }
     headingRef = 0.0f;
+    phaseMark(F("settle"));
 
     // 1) Square up: turn by the skew measured on the marker edges
     float   skew;
@@ -88,6 +98,7 @@ void missionCentreEndCell() {
             Serial.print(F(" deg, yaw now "));      Serial.println(gyroYaw(), 1);
         }
     }
+    phaseMark(F("skew"));
 
     // 2) Forward / back: axle onto the middle of the black square
     float blackCm, white2Cm;
@@ -107,13 +118,35 @@ void missionCentreEndCell() {
     } else {
         Serial.println(F("  marker bands not known - forward centring skipped"));
     }
+    phaseMark(F("fwd"));
 
-    // 3) Sideways: the left wall with the front sensor (as the 9x9 start / dead-end centring)
-    turnBy(-90.0f);
-    Serial.print(F("  facing left wall: yaw ")); Serial.print(gyroYaw(), 1);
-    Serial.print(F(" (target "));                Serial.print(headingRef, 1); Serial.println(')');
-    centreOnFrontWall(F("left"));
-    turnBy(90.0f);
+    // 3) Sideways: both side walls nearly equal = already centred, no turns. Otherwise turn to
+    //    the left wall, set the distance with the front sensor, turn back (the on-the-go fast run
+    //    has little room to correct a sideways error on its first leg).
+    float f, l, r;
+    senseMedian(f, l, r);
+    bool  bothWalls = l >= 0 && l < WALL_THRESHOLD && r >= 0 && r < WALL_THRESHOLD;
+    float side      = (l - r) / 2.0f;      // + = robot right of the centre
+    phaseMark(F("walls"));
+    Serial.print(F("  side walls L=")); Serial.print(l, 1); Serial.print(F(" R=")); Serial.println(r, 1);
+    elog.print(F("centre: L ")); elog.print(l, 1); elog.print(F(" R ")); elog.print(r, 1);
+    if (bothWalls && fabs(side) <= END_SIDE_OK_CM) {
+        Serial.println(F("  centred sideways - no turns"));
+        elog.println(F(" ok"));
+    } else if (!sideTurns) {
+        // Fast-run setting without the turn centring: the 9x9 run's wall steering takes the
+        // sideways error out on the first leg (saves two 90 turns and the front-wall centring)
+        Serial.println(F("  off centre sideways - turn centring OFF for this run, left to the 9x9 wall steering"));
+        elog.println(F(" no turns (off)"));
+    } else {
+        elog.println(F(" -> left wall"));
+        turnBy(-90.0f);
+        Serial.print(F("  facing left wall: yaw ")); Serial.print(gyroYaw(), 1);
+        Serial.print(F(" (target "));                Serial.print(headingRef, 1); Serial.println(')');
+        centreOnFrontWall(F("left"));
+        turnBy(90.0f);
+    }
+    phaseMark(F("side"));
     stopMotors();
     if (gyroReady()) gyroWait(100);
     // Make North = yaw 0 by moving the zero, not resetting: what is left of the turn error stays
@@ -124,6 +157,7 @@ void missionCentreEndCell() {
     Serial.print(F("Centred on the end special cell, facing 9x9 North (heading error "));
     Serial.print(off, 1); Serial.println(F(" deg)."));
     elog.print(F("centre: done, heading error ")); elog.print(off, 1); elog.println(F(" deg"));
+    phaseMark(F("done"));
 }
 
 bool missionSmallAndLine(uint8_t size, bool patternStop) {
@@ -137,6 +171,17 @@ bool missionSmallAndLine(uint8_t size, bool patternStop) {
     Serial.println(F(" s (from the hand signal)"));
     return r == LINE_DONE_END;
 }
+
+// Faster 9x9 mapping (build flags, both off by default):
+//   MISSION_PROVE_ROUTE=1   stop mapping once no unvisited cell can give a faster route to the
+//                           white cell (instead of mapping every cell)
+//   MISSION_FAST_BACKTRACK=1 drive through visited cells as one route, no sensing in each
+#ifndef MISSION_PROVE_ROUTE
+#define MISSION_PROVE_ROUTE 1
+#endif
+#ifndef MISSION_FAST_BACKTRACK
+#define MISSION_FAST_BACKTRACK 1
+#endif
 
 #ifndef MISSION_GOAL_SPEED
 #define MISSION_GOAL_SPEED SPEED_FAST3   // speed run row (as env:maze_explore)
@@ -156,9 +201,18 @@ bool missionMainMaze(bool fromLine, bool exploreAll) {
     mazeOpt.startMiddle   = false;         // 9x9: start = bottom-left (the end special cell)
     mazeOpt.startNotGoal  = true;          // start = end special cell, white strip under the array
     mazeOpt.exploreAll    = exploreAll;
+    mazeOpt.driveToGoal   = false;         // mapping ends where the last cell was mapped, map saved
+#if MISSION_PROVE_ROUTE
+    mazeOpt.exploreAll    = false;         // map only until the fastest route is proven
+    mazeOpt.proveShortest = true;
+    mazeOpt.proveByRoute  = true;          // usefulUnvisited needs ~2.6 KB of stack: too much here
+#endif
+    mazeOpt.fastBacktrack = MISSION_FAST_BACKTRACK;
 
     elog.println(exploreAll ? F("STAGE 3: 9x9 maze, full mapping") : F("STAGE 3: 9x9 maze"));
+    useSpeed(MISSION_MAP_SPEED);
     bool ok = exploreMaze();
+    useSpeed(SPEED_EXPLORE);
     mazeOpt.fromLine = false;              // speed runs start from the hand signal
     stopMotors();
     if (!ok) Serial.println(F("STAGE 3 FAILED: white cell not reached (or map not saved)"));
@@ -292,6 +346,37 @@ static bool loadExitDir(uint8_t &dir) {
     return ok && dir < 4;
 }
 
+// Distance from the 4x4 exit cell centre to the start of the line (lineSearchFoundCm), saved by
+// the mapping run: the fast run drives most of it at LINE_APPROACH_DUTY. 'L' 'D' + float.
+static const int LINE_DIST_ADDR = 3992;  // after EXIT_DIR_ADDR (2 bytes), before IR_CAL_ADDR (4000)
+static_assert(LINE_DIST_ADDR + 2 + sizeof(float) <= IR_CAL_ADDR, "line distance overlaps the IR calibration");
+
+static void saveLineDist(float cm) {
+    if (cm <= 0.0f || cm > LINE_SEARCH_MAX_CM) return;
+    elogHold();
+    EEPROM.update(LINE_DIST_ADDR, 'L');
+    EEPROM.update(LINE_DIST_ADDR + 1, 'D');
+    EEPROM.put(LINE_DIST_ADDR + 2, cm);
+    elogRelease();
+    Serial.print(F("Line start distance saved: ")); Serial.print(cm, 1); Serial.println(F(" cm"));
+    elog.print(F("line dist saved ")); elog.println(cm, 1);
+}
+
+static bool loadLineDist(float &cm) {
+    elogHold();
+    bool ok = EEPROM.read(LINE_DIST_ADDR) == 'L' && EEPROM.read(LINE_DIST_ADDR + 1) == 'D';
+    EEPROM.get(LINE_DIST_ADDR + 2, cm);
+    elogRelease();
+    return ok && cm > 0.0f && cm <= LINE_SEARCH_MAX_CM;   // also false for a NaN
+}
+
+// fastCm for runLineMode: 0 (search slowly all the way) when no distance is saved
+static float lineApproachCm() {
+    float cm;
+    if (!loadLineDist(cm)) return 0.0f;
+    return max(0.0f, cm - LINE_APPROACH_MARGIN_CM);
+}
+
 // Saved 9x9 map usable for a fast run? (leaves it loaded)
 static bool mainMapReady() {
     mainMazeOptions();
@@ -302,10 +387,59 @@ static bool mainMapReady() {
     return false;
 }
 
+// ---- Fast run, 4x4 part (change here or with a build flag) ----
+//   MISSION_OTG_4X4          1 = in the on-the-go settings the 4x4 is also driven with on-the-go
+//                            turns, 0 = 4x4 stop-and-turn at MISSION_GOAL_SPEED
+//   MISSION_OTG_4X4_PROFILE  0 = same profile as the 9x9, 70 or 80 = this one for the 4x4
+//   MISSION_START_CENTRE     0 = no centring in the start cell (place the axle on the cell centre,
+//                            square to the cell), 1 = centre on the start cell walls first
+#ifndef MISSION_OTG_4X4
+#define MISSION_OTG_4X4 1
+#endif
+#ifndef MISSION_OTG_4X4_PROFILE
+#define MISSION_OTG_4X4_PROFILE 0
+#endif
+#ifndef MISSION_START_CENTRE
+#define MISSION_START_CENTRE 0
+#endif
+
+// Drives mazeRoute (n moves) from the start cell with on-the-go turns. mazeCell, mazeHeading and
+// headingRef are left as at the end of the route, so a turn after it goes the right way.
+// refused = the route cannot be driven on-the-go; the robot has not moved.
+static bool otgSmallRoute(int n, uint8_t profile, bool &refused) {
+    OtgParams p = otgProfileParams(profile);
+    otgPrintParams(p);
+    const OtgRouteResult &r = otgDriveRoute(mazeMap, mazeStart, DIR_NORTH, mazeRoute, n, p);
+    stopMotors();
+    refused = r.aborted && r.legs == 0;
+    if (refused) {
+        Serial.print(F("4x4 on-the-go refused: ")); Serial.println(r.reason);
+        return false;
+    }
+    otgPrintRouteResult(r);
+    elog.print(F("OTG")); elog.print(p.profile);
+    elog.print(F(" 4x4 ")); elog.print(r.aborted ? F("ABORTED: ") : F("ok"));
+    if (r.aborted && r.reason) elog.print(r.reason);
+    elog.print(F(", legs ")); elog.print(r.legsDone); elog.print('/'); elog.println(r.legs);
+    if (r.aborted) return false;
+
+    while (n > 0 && mazeRoute[n - 1].cells == 0) n--;       // as otgDriveRoute does
+    for (int i = 0; i < n; i++) {
+        mazeHeading = (mazeHeading + mazeRoute[i].turn + 4) & 3;
+        if (i > 0) headingRef += mazeRoute[i].turn * 90.0f;   // turn 0 was turnBy(): already in it
+    }
+    headingRef += r.finalBias;             // the heading the robot really held along the corridor
+    mazeCell    = mazeMap.goal();
+    float f, l, rr;
+    senseMedian(f, l, rr);
+    if (f < FRONT_WALL_CM) alignToFrontWall();
+    return true;
+}
+
 // 4x4 part of the fast run: robot in the cell it started the mapping run from, SAME facing
-// (that facing is "North" of the 4x4 map). Drives the known route to the exit cell at the
-// fast speed and faces the exit. true = there, facing the line.
-static bool smallMazeFast() {
+// (that facing is "North" of the 4x4 map). Drives the known route to the exit cell and faces the
+// exit. otgProfile 0 = stop-and-turn, 70 / 80 = on-the-go turns. true = there, facing the line.
+static bool smallMazeFast(uint8_t otgProfile) {
     uint8_t exitDir;
     if (!mazeLoad(mazeMap, MAZE_SLOT_SMALL) || mazeMap.goal() == MAZE_NO_CELL || !loadExitDir(exitDir)) {
         Serial.println(F("No saved 4x4 map with its exit: do the mapping run (DIP all off) first."));
@@ -317,13 +451,31 @@ static bool smallMazeFast() {
     mazeOpt.size        = mazeMap.size();
     mazeOpt.startMiddle = true;
     mazeStart           = mazeMap.cellAt(mazeMap.size() / 2, mazeMap.size() / 2);
+#if MISSION_START_CENTRE
     startOfRun();                          // same start centring as the mapping run
+#else
+    mazeCell    = mazeStart;
+    mazeHeading = DIR_NORTH;
+    mazeAbort   = false;
+    if (gyroReady()) gyroCalibrate();
+    gyroResetYaw();
+    headingRef  = 0.0f;
+#endif
     int n = planRoute(mazeMap, mazeStart, DIR_NORTH, mazeMap.goal(), mazeOpt.routeCost, mazeRoute, MAZE_MAX_CELLS);
     Serial.print(F("4x4 route start -> exit cell: ")); printRoute(mazeRoute, n, Serial);
     if (n < 0) return false;
-    useSpeed(MISSION_GOAL_SPEED);
-    bool ok = driveRoute(mazeRoute, n);
-    useSpeed(SPEED_EXPLORE);
+
+    bool ok      = false;
+    bool stopGo  = true;                   // drive it stop-and-turn
+    if (MISSION_OTG_4X4 && otgProfile) {
+        uint8_t profile = MISSION_OTG_4X4_PROFILE ? MISSION_OTG_4X4_PROFILE : otgProfile;
+        ok = otgSmallRoute(n, profile, stopGo);   // stopGo = refused
+    }
+    if (stopGo) {
+        useSpeed(MISSION_GOAL_SPEED);
+        ok = driveRoute(mazeRoute, n);
+        useSpeed(SPEED_EXPLORE);
+    }
     stopMotors();
     if (!ok) {
         Serial.println(F("4x4 route stopped (move went wrong or a wall not in the map)"));
@@ -337,59 +489,98 @@ static bool smallMazeFast() {
 }
 
 // 9x9 part with ON-THE-GO turns (lib/OtgTurn, the previous team's fast version: pivots on the
-// inner wheel without stopping, cruise duty OTG_CRUISE_DUTY = 70, profile OtgTurnConfig70.h).
+// inner wheel without stopping). profile = 70 (OtgTurnConfig70.h, cruise duty 70) or 80
+// (OtgTurnConfig80.h, cruise duty 80), picked at run time.
 // Robot centred on the end special cell facing North (missionLine did that). Same route as goalRun.
 // The OTG EEPROM log (same area as the run log) is NOT written: the run log keeps working.
-static void otgFastMaze() {
+static void otgFastMaze(uint8_t profile) {
     int n = planGoalRoute();
     if (n < 0) return;
     mazeCell    = mazeStart;
     mazeHeading = DIR_NORTH;
     mazeAbort   = false;
     headingRef  = 0.0f;
-    OtgParams p = otgDefaultParams();
+    OtgParams p = otgProfileParams(profile);
+    otgPrintParams(p);
     unsigned long t0 = millis();
     const OtgRouteResult &r = otgDriveRoute(mazeMap, mazeStart, DIR_NORTH, mazeRoute, n, p);
     stopMotors();
     otgPrintRouteResult(r);
-    elog.print(F("OTG 9x9 ")); elog.print(r.aborted ? F("ABORTED: ") : F("AT THE GOAL"));
+    elog.print(F("OTG")); elog.print(p.profile);
+    elog.print(F(" 9x9 ")); elog.print(r.aborted ? F("ABORTED: ") : F("AT THE GOAL"));
     if (r.aborted && r.reason) elog.print(r.reason);
     elog.print(F(", legs ")); elog.print(r.legsDone); elog.print('/'); elog.print(r.legs);
     elog.print(F(", ")); elog.print((millis() - t0) / 1000.0f, 1); elog.println('s');
+    // One short line per turn, for tuning without the cable: o = overshoot (deg), L/R = side
+    // readings at the turn record, m = closest left/right wall on the leg after it (cm)
+    for (uint8_t i = 0; i < r.turns; i++) {
+        const OtgTurnRecord &t = r.turn[i];
+        elog.print('t'); elog.print(i + 1); elog.print(t.dir > 0 ? 'R' : 'L');
+        elog.print(F(" o")); elog.print(t.over10 / 10.0f, 1);
+        elog.print(F(" L")); elog.print(t.sideL, 1);
+        elog.print(F(" R")); elog.print(t.sideR, 1);
+        elog.print(F(" m")); elog.print(t.minL10 / 10.0f, 1);
+        elog.print('/');     elog.println(t.minR10 / 10.0f, 1);
+    }
 }
 
 // Fast runs, one per hand signal. Never returns.
 //   from4x4 = true : start in the 4x4 cell the mapping run started from, same facing
 //                    -> 4x4 route -> exit (start special cell) -> line -> end cell -> 9x9 route
 //   from4x4 = false: start on the start special cell facing the line -> line -> end cell -> 9x9
-__attribute__((noreturn)) static void fastRuns(bool from4x4, bool otg = false) {
+//   otgProfile     : 0 = stop-and-turn (goalRun), 70 / 80 = on-the-go turns at that profile
+//                    (9x9, and the 4x4 part too: MISSION_OTG_4X4)
+//   sideTurns      : false = no 90-turn sideways centring on the end special cell
+__attribute__((noreturn)) static void fastRuns(bool from4x4, uint8_t otgProfile = 0, bool sideTurns = true) {
     if (!mainMapReady()) while (true) {}
     printMaze(mazeMap, Serial);
+    Serial.print(F("9x9: "));
+    if (otgProfile) { Serial.print(F("on-the-go turns, profile ")); Serial.print(otgProfile); }
+    else            Serial.print(F("stop-and-turn"));
+    Serial.println(sideTurns ? F(", end cell turn centring ON") : F(", end cell turn centring OFF"));
     while (true) {
+        // From the 4x4 the line search starts on the exit cell centre, like in the mapping run:
+        // the saved line distance holds. Placed by hand (from4x4 false) it does not: search slowly.
+        float fastCm = from4x4 ? lineApproachCm() : 0.0f;
+        if (from4x4) {
+            if (fastCm > 0.0f) { Serial.print(F("Line approach: first ")); Serial.print(fastCm, 1); Serial.println(F(" cm fast")); }
+            else Serial.println(F("No line distance saved: this run searches slowly and saves it"));
+        }
         Serial.println(from4x4
             ? F("FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.")
             : F("FAST RUN: robot on the start special cell facing the line, then hand signal."));
         waitForHandSignal();
         unsigned long start = millis();
         elog.println(from4x4 ? F("FAST RUN from the 4x4 start") : F("FAST RUN from the line start"));
-        if (otg) elog.println(F("9x9 with on-the-go turns"));
-        if (from4x4 && !smallMazeFast()) { Serial.println(F("=== FAST RUN STOPPED in the 4x4 ===")); continue; }
-        if (missionLine(false) != LINE_DONE_END) { Serial.println(F("=== FAST RUN STOPPED on the line ===")); continue; }
+        if (otgProfile) { elog.print(F("9x9 on-the-go, profile ")); elog.println(otgProfile); }
+        if (!sideTurns) elog.println(F("end cell turn centring off"));
+        if (from4x4 && !smallMazeFast(otgProfile)) { Serial.println(F("=== FAST RUN STOPPED in the 4x4 ===")); continue; }
+        LineModeResult lr = missionLine(false, sideTurns, fastCm);
+        // No distance saved yet (e.g. maps from older firmware): this run measured it
+        float lineCm = (from4x4 && fastCm <= 0.0f) ? lineSearchFoundCm() : -1.0f;
+        if (lr != LINE_DONE_END) { saveLineDist(lineCm); Serial.println(F("=== FAST RUN STOPPED on the line ===")); continue; }
         if (!mainMapReady()) continue;
-        if (otg) otgFastMaze(); else goalRun(true);
+        if (otgProfile) otgFastMaze(otgProfile); else goalRun(true);
         stopMotors();
+        saveLineDist(lineCm);                  // after the 9x9: the EEPROM write does not hold up the run
         Serial.print(F("Fast run total (line + maze): ")); Serial.print((millis() - start) / 1000.0f, 1);
         Serial.println(F(" s"));
         elog.print(F("fast run total ")); elog.print((millis() - start) / 1000.0f, 1); elog.println('s');
     }
 }
 
+// SW4 read ON by itself on 2026-12-07 (it was off). It is used again for the extra fast runs
+// (settings 8-11). If it misreads again, build with -DMISSION_IGNORE_SW4=1: settings 0-7 only.
+#ifndef MISSION_IGNORE_SW4
+#define MISSION_IGNORE_SW4 0
+#endif
+
 void missionRunMain() {
     modeBegin();
     uint8_t raw  = modeReadStable();
-    uint8_t mode = raw & 0x07;
+    uint8_t mode = MISSION_IGNORE_SW4 ? (raw & 0x07) : raw;
     Serial.print(F("DIP: ")); modePrint(raw);
-    Serial.print(F("SW4 ignored -> setting ")); Serial.println(mode);
+    Serial.print(MISSION_IGNORE_SW4 ? F("SW4 ignored -> setting ") : F("setting ")); Serial.println(mode);
     elogEnable();
     elog.print(F("DIP ")); elog.print(raw); elog.print(F(" -> ")); elog.println(mode);
     linePrintCalibration(Serial);
@@ -405,19 +596,33 @@ void missionRunMain() {
             Serial.println(F("=== RUN STOPPED before the 9x9 ==="));
             return;
         }
+        // Searched from the exit cell centre (as the fast run): remember where the line was. Saved
+        // after the 9x9, so the EEPROM write does not hold up the run.
+        float lineCm = mazeExitStart ? lineSearchFoundCm() : -1.0f;
         bool ok = missionMainMaze(true, true);
+        saveLineDist(lineCm);
         Serial.print(F("Mapping run time: ")); Serial.print((millis() - start) / 1000.0f, 1); Serial.println(F(" s"));
         elog.print(F("mapping run time ")); elog.print((millis() - start) / 1000); elog.println('s');
         if (!ok) { Serial.println(F("=== MAPPING FAILED ===")); return; }
         Serial.println(F("=== MAPS SAVED. Fast run: robot back in its 4x4 start cell, same facing, hand signal (or SW1 + reset). ==="));
         fastRuns(true);
     }
-    case 1:                                  // fast run from the 4x4 start cell
+    case 1:                                  // SW1: fast run from the 4x4 start cell
         fastRuns(true);
-    case 3:                                  // fast run from the line start (4x4 skipped)
+    case 3:                                  // SW1+SW2: fast run from the line start (4x4 skipped)
         fastRuns(false);
-    case 5:                                  // fast run from the 4x4 start, 9x9 with on-the-go turns
-        fastRuns(true, true);
+    case 5:                                  // SW1+SW3: fast run from the 4x4 start, 9x9 on-the-go, profile 70
+        fastRuns(true, 70);
+    case 6:                                  // SW2+SW3: fast run from the 4x4 start, 9x9 on-the-go, profile 80
+        fastRuns(true, 80);
+    case 8:                                  // SW4: as SW1+SW3 (70), no turn centring on the end cell
+        fastRuns(true, 70, false);
+    case 9:                                  // SW4+SW1: as SW2+SW3 (80), no turn centring on the end cell
+        fastRuns(true, 80, false);
+    case 10:                                 // SW4+SW2: fast run from the line, on-the-go 70 (tuning)
+        fastRuns(false, 70);
+    case 11:                                 // SW4+SW1+SW2: fast run from the line, on-the-go 80 (tuning)
+        fastRuns(false, 80);
     case 2: {
         Serial.println(F("LINE + 9x9 MAPPING: robot on the start special cell facing the line, hand signal."));
         waitForHandSignal();
@@ -437,7 +642,7 @@ void missionRunMain() {
         Serial.println(F("Saved 9x9 map erased. Set the DIP switch back and press reset."));
         return;
     default:
-        Serial.println(F("DIP setting not used: all off = mapping, SW1 = fast run, SW1+SW3 = fast run with on-the-go turns, SW1+SW2 = fast run from the line, SW2 = line+9x9, SW3 = 9x9."));
+        Serial.println(F("DIP setting not used. See missionRunMain() in lib/Mission/Mission.h for the list, set one and press reset."));
         return;
     }
 }

@@ -186,6 +186,32 @@ static bool insideRealMaze(uint8_t cell) {
     return x >= maxX - (n - 1) && x <= minX + (n - 1) && y >= maxY - (n - 1) && y <= minY + (n - 1);
 }
 
+// fastBacktrack: walks the explore choices (nextExploreDir) on the map without moving, while
+// they lead through visited cells, and writes them as route moves into mazeRoute. The route
+// ends on the last visited cell before an unvisited one, so new cells are still entered and
+// sensed one at a time as before. Returns the number of moves (0 = nothing to drive).
+static int knownPathMoves(const uint8_t *targets) {
+    uint8_t c = mazeCell, h = mazeHeading;
+    int     n = 0;
+    for (uint8_t step = 0; step < MAZE_MAX_CELLS; step++) {
+        uint8_t d;
+        if (!nextExploreDir(mazeMap, c, h, d, targets)) break;
+        uint8_t next = mazeMap.neighbour(c, d);
+        if (next == MAZE_NO_CELL || !mazeMap.isVisited(next)) break;
+        if (n > 0 && d == h) {
+            mazeRoute[n - 1].cells++;            // same direction: longer straight
+        } else {
+            uint8_t t = (uint8_t)(d - h) & 3;
+            mazeRoute[n].turn  = (t == 3) ? -1 : (int8_t)t;
+            mazeRoute[n].cells = 1;
+            n++;
+        }
+        c = next;
+        h = d;
+    }
+    return n;
+}
+
 bool exploreMaze() {
     mazeMap.reset(mazeOpt.size);
     mazeStart = mazeOpt.startMiddle ? mazeMap.cellAt(mazeOpt.size / 2, mazeOpt.size / 2) : 0;
@@ -281,7 +307,9 @@ bool exploreMaze() {
         }
         if (mazeMap.goal() != MAZE_NO_CELL && !mazeOpt.exploreAll) {
             if (!mazeOpt.proveShortest) break;                             // goal found: enough
-            uint8_t left = usefulUnvisited(mazeMap, mazeStart, DIR_NORTH, mazeOpt.routeCost, useful);
+            uint8_t left = mazeOpt.proveByRoute
+                ? routeCandidateCells(mazeMap, mazeStart, DIR_NORTH, mazeOpt.routeCost, useful)
+                : usefulUnvisited(mazeMap, mazeStart, DIR_NORTH, mazeOpt.routeCost, useful);
             if (left == 0) break;                                          // fastest route proven
             Serial.print(F("  cells that could still give a faster route: ")); Serial.println(left);
             targets = useful;
@@ -296,6 +324,26 @@ bool exploreMaze() {
             mazeMap.setWall(mazeCell, dir, true);
             skipSense = true;                // re-plan without sensing (it would reopen the side)
             continue;
+        }
+        // Next step is into a visited cell: drive the whole known stretch as one route, without
+        // stopping to sense in each cell (9x9 only: in the 4x4 the IR array watches every move).
+        if (mazeOpt.fastBacktrack && !driveOpt.lineMarker &&
+            mazeMap.isVisited(mazeMap.neighbour(mazeCell, dir))) {
+            int n = knownPathMoves(targets);
+            if (n > 0) {
+                Serial.print(F("  through visited cells: ")); printRoute(mazeRoute, n, Serial);
+                elog.print(F("backtrack ")); elog.print(n); elog.println(F(" moves"));
+                bool done = driveRoute(mazeRoute, n);
+                if (mazeAbort) { ok = false; break; }
+                if (++moves >= 400) {
+                    Serial.println(F("STOP: too many moves (sensor or drive problem?)"));
+                    elog.println(F("STOP: too many moves"));
+                    ok = false;
+                    break;
+                }
+                skipSense = done;            // arrived on a visited cell: nothing new to sense
+                continue;                    // stopped early (wall not in the map): sense, re-plan
+            }
         }
         faceDirSquaring(dir);
         if (!driveOneCell(true)) {
@@ -384,7 +432,8 @@ bool exploreMaze() {
     if (!ok) return false;
 
     // Exploring may have gone past the white cell to finish the proof: go back to it
-    if (mazeCell != mazeMap.goal()) {
+    // (unless driveToGoal is off: the map is saved where the robot stopped)
+    if (mazeOpt.driveToGoal && mazeCell != mazeMap.goal()) {
         int n = planRoute(mazeMap, mazeCell, mazeHeading, mazeMap.goal(), mazeOpt.routeCost,
                           mazeRoute, MAZE_MAX_CELLS);
         Serial.print(F("Driving to the goal: ")); printRoute(mazeRoute, n, Serial);
@@ -395,7 +444,7 @@ bool exploreMaze() {
         }
     }
     stopMotors();
-    Serial.println(F("Stopped on the goal cell."));
+    Serial.println(mazeCell == mazeMap.goal() ? F("Stopped on the goal cell.") : F("Mapping done - stopped here (no drive to the goal)."));
 
     bool saved = mazeSave(mazeMap, mazeOpt.storeSlot);
     Serial.println(saved ? F("Map saved to EEPROM.") : F("EEPROM save FAILED (read-back mismatch)"));
