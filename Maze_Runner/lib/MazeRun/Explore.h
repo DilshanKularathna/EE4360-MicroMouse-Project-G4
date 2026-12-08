@@ -7,7 +7,10 @@
 // (the goal), stop on it and save the map to EEPROM. Options in mazeOpt / driveOpt.
 
 extern uint8_t whiteCell;    // white special cell (the goal), once found
-extern uint8_t markerCell;   // special cell with the line marker (mazeOpt.stopAtMarker), once seen
+extern uint8_t markerCell;
+extern uint8_t mazeExitDir;   // side of the exit cell the line leaves through (with mazeExitStart)
+extern bool    mazeExitStart; // stage 1 ended on the maze exit cell (method A), at its centre,
+                              // facing the exit: line mode searches for the line from there   // special cell with the line marker (mazeOpt.stopAtMarker), once seen
 
 void senseCell();            // stopped on a cell centre: record walls, check the floor, mark visited
 void checkWhiteCell();       // floor of this cell white? -> goal

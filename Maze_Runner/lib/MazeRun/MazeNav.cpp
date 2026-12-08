@@ -1,4 +1,5 @@
 #include "MazeNav.h"
+#include "EventLog.h"
 #include "Gyro.h"
 #include "WhiteCell.h"
 #include "Sensing.h"
@@ -9,6 +10,7 @@ MazeRunOptions mazeOpt;
 
 Maze    mazeMap;
 uint8_t mazeCell       = 0;
+uint8_t mazeStart      = 0;
 uint8_t mazeHeading    = DIR_NORTH;
 Move    mazeRoute[MAZE_MAX_CELLS];
 bool    mazeAbort      = false;
@@ -70,6 +72,7 @@ void centreOnFrontWall(const __FlashStringHelper *name) {
 // turn right again -> facing the exit. Same 180 degrees in total as a plain U-turn.
 void deadEndCentre(uint8_t exitDir) {
     Serial.println(F("  dead end: centring on the end wall and a side wall (no touch)"));
+    elog.println(F("dead end"));
     centreOnFrontWall(F("end"));
     faceDir(dirRight(mazeHeading));
     centreOnFrontWall(F("side"));
@@ -101,6 +104,18 @@ void faceDirSquaring(uint8_t dir) {
     if (dead && mazeOpt.deadEndSquare) squareOnBackWall();
 }
 
+// Why the last move failed, on the serial monitor and in the run log
+static void reportMoveStop() {
+    Serial.print(F("STOP: move "));
+    Serial.print(lastMoveTimedOut ? F("timed out") : F("ended off course"));
+    Serial.print(F(", heading off by ")); Serial.print(lastMoveYawDev, 1);
+    Serial.print(F(" deg (gyro resets ")); Serial.print(gyroResets());
+    Serial.print(F(", bad reads ")); Serial.print(gyroReadErrors()); Serial.println(')');
+    elog.print(F("STOP: move ")); elog.print(lastMoveTimedOut ? F("timeout") : F("off course"));
+    elog.print(F(" yaw ")); elog.print((int)lastMoveYawDev);
+    elog.print(F(" gr ")); elog.print(gyroResets()); elog.print('/'); elog.println(gyroReadErrors());
+}
+
 // Drives one cell ahead. Checks the front first: false = a wall is there after all and the
 // robot does not move (or mazeAbort: the move went wrong). The map is corrected only while
 // exploring (updateMap = true).
@@ -110,6 +125,7 @@ bool driveOneCell(bool updateMap) {
     if (f < FRONT_WALL_CM) {
         if (updateMap) {
             Serial.println(F("  wall ahead after all - map corrected, not moving"));
+            elog.println(F("wall ahead after all"));
             mazeMap.setWall(mazeCell, mazeHeading, true);
         } else {
             Serial.println(F("  wall ahead that is not in the map - stopping (map unchanged)"));
@@ -120,7 +136,7 @@ bool driveOneCell(bool updateMap) {
     mazeCell = mazeMap.neighbour(mazeCell, mazeHeading);
     arrivalWhiteCm = driveOpt.whiteCheck ? whiteMoveCm() : -1.0f;
     if (!lastMoveOk) {
-        Serial.println(F("STOP: move timed out or ended far off course (stuck or hit a wall?)"));
+        reportMoveStop();
         mazeAbort = true;
         return false;
     }
@@ -142,7 +158,7 @@ bool driveStraightCells(uint8_t cells) {
     if (done > cells) done = cells;
     for (uint8_t c = 0; c < done; c++) mazeCell = mazeMap.neighbour(mazeCell, mazeHeading);
     if (!lastMoveOk) {
-        Serial.println(F("STOP: move timed out or ended far off course (stuck or hit a wall?)"));
+        reportMoveStop();
         mazeAbort = true;
         return false;
     }
@@ -183,7 +199,7 @@ bool driveRoute(const Move moves[], int count) {
 
 // Start of a run: robot in the bottom-left cell facing North. Gyro zeroed, centred in the cell.
 void startOfRun() {
-    mazeCell    = 0;
+    mazeCell    = mazeStart;
     mazeHeading = DIR_NORTH;
     mazeAbort   = false;
     if (gyroReady()) gyroCalibrate();

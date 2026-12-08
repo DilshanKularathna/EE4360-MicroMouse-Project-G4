@@ -23,12 +23,25 @@ struct MazeRunOptions {
                                                           // cell becomes the goal, the map is saved
                                                           // (needs driveOpt.lineMarker + lineBegin())
     uint8_t             storeSlot     = 0;                // EEPROM map slot (MazeStore.h MazeSlot)
+    bool                fromLine      = false;            // 9x9 right after the line (lib/Mission): the
+                                                          // robot is already centred on the start cell,
+                                                          // yaw 0 = North -> no hand signal, no start
+                                                          // centring
+    bool                startMiddle   = false;            // start in the middle cell of the grid, not
+                                                          // the bottom-left: the maze may lie in any
+                                                          // direction (use a grid of 2*maze-1 cells)
+    bool                exploreAll    = false;            // map every reachable cell, not only until
+                                                          // the goal (or the proof) - then the route
+                                                          // to the goal is the true shortest
+    bool                startNotGoal  = false;            // the start cell is the end special cell: its
+                                                          // white strip must not count as the white goal
 };
 extern MazeRunOptions mazeOpt;
 
 // ---- State ----
 extern Maze    mazeMap;
 extern uint8_t mazeCell;                      // where the robot is
+extern uint8_t mazeStart;                     // start cell (0 = bottom-left; set by exploreMaze)
 extern uint8_t mazeHeading;                   // where it faces (North = the way it was placed)
 extern Move    mazeRoute[MAZE_MAX_CELLS];
 extern bool    mazeAbort;                     // a move went wrong: the run stops

@@ -24,6 +24,7 @@ struct TurnResult {
     float overshoot;        // deg past the target (0 if none)
     unsigned long timeMs;
     bool timedOut;
+    bool gyroFailed;        // the gyro stopped following: finished on the encoders
 };
 TurnResult turnDegreesWith(float degrees, float kp, int minDuty, int maxDuty);
 

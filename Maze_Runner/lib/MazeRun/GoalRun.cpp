@@ -1,4 +1,5 @@
 #include "GoalRun.h"
+#include "EventLog.h"
 #include "config.h"
 #include "MotorDriver.h"
 #include "WhiteCell.h"
@@ -10,10 +11,11 @@
 #include "MazeNav.h"
 #include "Explore.h"
 #include "OtgGoal.h"
+#include "Turns.h"
 
 // Goal run: map from EEPROM, robot placed in the start cell facing North. Drives the fastest
 // known route to the goal and stops there. The map is not changed; an unexpected wall stops it.
-void goalRun() {
+void goalRun(bool fromHere) {
     Serial.println();
     Serial.println(F("=== GOAL RUN ==="));
     printMaze(mazeMap, Serial);
@@ -22,9 +24,16 @@ void goalRun() {
         Serial.println(F("No known route to the goal - run the mapping again"));
         while (true) {}
     }
-    Serial.println(F("Place the robot in the start cell (bottom-left) facing North, then hand signal."));
-    waitForHandSignal();
-    startOfRun();
+    if (fromHere) {
+        mazeCell    = mazeStart;
+        mazeHeading = DIR_NORTH;
+        mazeAbort   = false;
+        headingRef  = 0.0f;
+    } else {
+        Serial.println(F("Place the robot in the start cell (bottom-left) facing North, then hand signal."));
+        waitForHandSignal();
+        startOfRun();
+    }
 
     unsigned long start = millis();
     useSpeed(*mazeOpt.goalSpeed);
@@ -35,9 +44,12 @@ void goalRun() {
     if (!reached) {
         Serial.println(mazeAbort ? F("Goal run stopped: move went wrong")
                                  : F("Goal run stopped: wall that is not in the map"));
+        elog.println(mazeAbort ? F("SPEED RUN stopped: move went wrong")
+                               : F("SPEED RUN stopped: wall not in the map"));
         return;
     }
     Serial.print(F("At the goal in ")); Serial.print((millis() - start) / 1000.0f, 1); Serial.println(F(" s"));
+    elog.print(F("SPEED RUN at the goal in ")); elog.print((millis() - start) / 1000.0f, 1); elog.println('s');
     if (driveOpt.whiteCheck) {
         bool white = whiteCellHere();
         Serial.print(F("Floor check: ")); Serial.print(whiteLastReads()); Serial.print('/');

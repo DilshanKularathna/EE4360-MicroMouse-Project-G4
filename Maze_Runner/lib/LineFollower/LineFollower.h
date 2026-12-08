@@ -16,6 +16,7 @@ struct LineStep {
     float rightDuty;
     bool lost;       // total normalised value below LINE_LOST_SUM
     bool pivot;      // corner pivot running (line lost, turning towards its last side)
+    bool brake;      // short counter-rotation right after a pivot (LINE_PIVOT_BRAKE_MS)
 };
 
 enum LineModeResult {
@@ -34,8 +35,15 @@ enum MarkerState {
 };
 
 // ---- Sensors ----
-void    lineBegin();                                   // IR enable pin on, load config.h calibration
+void    lineBegin();                                   // IR enable pin on; calibration from EEPROM
+                                                       // (lineCalibrateByHand) or else config.h
 void    lineSetCalibration(const int *white, const int *black);
+bool    lineCalibrationSaved();                        // true = lineBegin() used the EEPROM calibration
+bool    lineCalibrateByHand();                         // IR_CAL_MS of sampling while the robot is slid by
+                                                       // hand; saves to EEPROM if every sensor saw both
+                                                       // black and white (IR_CAL_MIN_RANGE). true = saved
+void    lineEraseCalibration();                        // back to the config.h values at the next reset
+void    linePrintCalibration(Print &out);              // the values in use, one line
 void    lineReadSensors();                             // read all 8 (raw, normalised, black/white)
 int     lineRaw(uint8_t i);
 int     lineNorm(uint8_t i);                           // 0 = background, 1000 = line (curved)
@@ -59,7 +67,8 @@ void  lineDriveStraight(int duty);                     // one step at duty %, ke
 void        markerReset();
 MarkerState markerUpdate(float travelledCm);           // reads sensors, advances the pattern
 MarkerState markerState();
-const char *markerStepName();                          // current step: floor, white1, black, white2...
+const char *markerStepName();
+float       markerWhiteCm();                           // cm of full-width white seen since the last call                          // current step: floor, white1, black, white2...
 extern bool markerVerbose;                             // true = print each band with its length
 // Where the black square and the second white strip started (travelledCm of markerUpdate, i.e.
 // where the IR array was). false = the pattern has not got that far since markerReset().
@@ -69,8 +78,9 @@ bool        markerBands(float &blackStartCm, float &white2StartCm);
 // skewReset() before driving over the cell, skewUpdate(cm) after every sensor read (same cm as
 // markerUpdate). skewMeasure: deg > 0 = the robot points to the right of the cell axis.
 // A sensor that turns 'white' a little early also turns 'black' late, so edges to white and edges
-// to black are averaged separately and then together: the sensor bias cancels. With only one
-// kind of edge: their median. false = no edge seen by both sensors.
+// to black are averaged: the sensor bias cancels. Only the black square's entry (to black) and
+// exit (to white) edges are used; the floor -> first white strip edge is unreliable. false =
+// those two edges were not seen by both outer sensors.
 void skewReset();
 void skewUpdate(float travelledCm);
 bool skewMeasure(float &deg, uint8_t &edges);
