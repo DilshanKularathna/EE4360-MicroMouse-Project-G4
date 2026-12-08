@@ -71,6 +71,13 @@ void centreOnFrontWall(const __FlashStringHelper *name) {
 // (the way back). Wall ahead -> forward position; turn right, side wall -> sideways position;
 // turn right again -> facing the exit. Same 180 degrees in total as a plain U-turn.
 void deadEndCentre(uint8_t exitDir) {
+    if (mazeOpt.deadEnd180) {             // test: end wall only, then a single 180 turn
+        Serial.println(F("  dead end: centring on the end wall, one 180 turn (no touch)"));
+        elog.println(F("dead end 180"));
+        centreOnFrontWall(F("end"));
+        faceDir(exitDir);
+        return;
+    }
     Serial.println(F("  dead end: centring on the end wall and a side wall (no touch)"));
     elog.println(F("dead end"));
     centreOnFrontWall(F("end"));

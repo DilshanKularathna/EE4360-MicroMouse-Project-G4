@@ -91,7 +91,19 @@ bool skewMeasure(float &deg, uint8_t &edges);
 // down and drive straight over the end special cell (white strip / black square / white strip),
 // stop on its second white strip.
 // abortCheck (optional) is polled every step; return true to stop (e.g. key press).
-LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)() = nullptr);
+// fastCm > 0: the line search drives the first fastCm at LINE_APPROACH_DUTY (ramped), the rest at
+// LINE_SEARCH_DUTY. The line check runs the whole time.
+LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)() = nullptr, float fastCm = 0.0f);
 const char    *lineModeResultName(LineModeResult r);
+// Where the last line search first saw the line, in cm from where the search started
+// (-1 = not found). The fast run saves it to drive most of that distance faster.
+float          lineSearchFoundCm();
+
+// ---- Phase timer: where the time goes around the special cells ----
+// phaseBegin() at the start of line mode; phaseMark(name) when a phase ends (prints
+// "TIME name +dt ms (t ms)" on Serial); phasePrint() = every phase in one line.
+void phaseBegin();
+void phaseMark(const __FlashStringHelper *name);
+void phasePrint(Print &out);
 
 #endif // LINE_FOLLOWER_H

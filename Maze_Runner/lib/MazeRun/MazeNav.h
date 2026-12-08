@@ -17,6 +17,8 @@ struct MazeRunOptions {
     RouteCost           routeCost     = {ROUTE_CELL_TIME, ROUTE_TURN90_TIME, ROUTE_TURN180_TIME};
     bool                deadEndCentre = false;            // no-touch centring at dead ends and the start
     bool                deadEndSquare = false;            // back into the wall at dead ends (touches)
+    bool                deadEnd180    = false;            // with deadEndCentre: centre on the end wall,
+                                                          // then ONE 180 turn (no side-wall centring)
     const SpeedProfile *goalSpeed     = &SPEED_FAST;      // speed row for the goal run
     bool                stopAtMarker  = false;            // special cell (white-black-white marker)
                                                           // seen -> mapping ends there: the marker
@@ -33,6 +35,13 @@ struct MazeRunOptions {
     bool                exploreAll    = false;            // map every reachable cell, not only until
                                                           // the goal (or the proof) - then the route
                                                           // to the goal is the true shortest
+    bool                proveByRoute  = false;            // proveShortest with routeCandidateCells
+                                                          // (low stack) instead of usefulUnvisited
+    bool                fastBacktrack = false;           // mapping: drive through already visited
+                                                          // cells as one route (no stop and sensing
+                                                          // in each), straights in one move
+    bool                driveToGoal   = true;            // after mapping: drive back to the goal if
+                                                          // the robot is elsewhere (false: stop there)
     bool                startNotGoal  = false;            // the start cell is the end special cell: its
                                                           // white strip must not count as the white goal
 };

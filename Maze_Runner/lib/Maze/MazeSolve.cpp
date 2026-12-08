@@ -149,6 +149,50 @@ uint8_t usefulUnvisited(const Maze &maze, uint8_t start, uint8_t heading, const 
     return count;
 }
 
+// Low-memory proof (one RouteTimes on the stack, as planRoute): the fastest route with every
+// unknown wall taken as open is compared with the fastest known route. If it is faster, its
+// unvisited cells are marked in `targets` (exploring them either confirms it or finds the wall
+// that blocks it). Repeated after every cell, this ends when the known route is proven fastest.
+uint8_t routeCandidateCells(const Maze &maze, uint8_t start, uint8_t heading, const RouteCost &cost,
+                            uint8_t targets[]) {
+    memset(targets, 0, MAZE_MASK_BYTES);
+    uint8_t goal = maze.goal();
+    if (goal == MAZE_NO_CELL || start >= maze.cellCount()) return 0;
+    RouteTimes t;
+    routeTimes(maze, goal, 0, true, true, cost, t);
+    uint16_t known = t[start][heading & 3];
+    routeTimes(maze, goal, 0, true, false, cost, t);
+    if (t[start][heading & 3] >= known) return 0;       // nothing unknown can be faster: proven
+
+    // Follow the hopeful route (same tie order as planRoute) and mark its unvisited cells
+    uint8_t  count = 0;
+    uint8_t  cell  = start;
+    uint16_t steps = 0;
+    heading &= 3;
+    while (cell != goal && ++steps <= 4 * maze.cellCount()) {
+        const uint8_t order[4] = {heading, dirRight(heading), dirLeft(heading), dirBack(heading)};
+        uint32_t best = ROUTE_NO_TIME;
+        uint8_t  dir  = heading;
+        for (uint8_t i = 0; i < 4; i++) {
+            if (!canMove(maze, cell, order[i], false)) continue;
+            uint32_t time = (uint32_t)stepTime(cost, heading, order[i]) +
+                            t[maze.neighbour(cell, order[i])][order[i]];
+            if (time < best) {
+                best = time;
+                dir  = order[i];
+            }
+        }
+        if (best == ROUTE_NO_TIME) break;
+        cell    = maze.neighbour(cell, dir);
+        heading = dir;
+        if (!maze.isVisited(cell) && !maskHas(targets, cell)) {
+            maskSet(targets, cell);
+            count++;
+        }
+    }
+    return count;
+}
+
 // ================================================================
 // FASTEST ROUTE
 // ================================================================

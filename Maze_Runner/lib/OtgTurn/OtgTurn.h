@@ -9,11 +9,20 @@
 // define frontDist / leftDist / rightDist (Ultrasonic library), set the ultrasonic pins as in
 // Arduino_Test/otg_turn_test, and call gyroBegin() / gyroCalibrate() before otgRun().
 
+// Every value a speed profile (OtgTurnConfig70.h / OtgTurnConfig80.h) can change is in here, so one
+// firmware can run either profile (otgProfileParams). The rest stays as OTG_* macros.
 struct OtgParams {
+    uint8_t profile;           // 0, 70 or 80: the OtgTurnConfig file the values came from
     float cruiseDuty, outerDuty;
     float turnRadiusCm;        // axle path radius in the turn
     float pivotLeadCm, endLeadS;
+    float leadSkewCm;          // OTG_PIVOT_LEAD_SKEW_CM (route only)
+    float yawComp;             // OTG_PIVOT_YAW_COMP (route only)
     float exitStartDuty, exitRampMs;
+    float headKd;              // OTG_HEAD_KD
+    float decelCm;             // OTG_DECEL_CM
+    float wallGain, wallMax, wallKi;          // OTG_WALL_YAW_GAIN / _MAX / _KI
+    float closeWallCm, closeWallGain;         // OTG_CLOSE_WALL_CM / _GAIN
     bool  frontTrigger;        // let a wall ahead set the turn point
 };
 
@@ -38,7 +47,9 @@ struct OtgResult {
     unsigned long totalMs;
 };
 
-OtgParams otgDefaultParams();                 // from OtgTurnConfig.h
+OtgParams otgDefaultParams();                 // from OtgTurnConfig.h (profile OTG_PROFILE)
+OtgParams otgProfileParams(uint8_t profile);  // 70 or 80 whatever OTG_PROFILE is; other = default.
+                                              // Build flags (-DOTG_...) still override both profiles.
 void      otgPrintParams(const OtgParams &p);
 
 // dir +1 = right, -1 = left, 0 = straight (no turn, stops on the centre of the approachCells-th

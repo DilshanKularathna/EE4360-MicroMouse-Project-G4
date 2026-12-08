@@ -33171,3 +33171,99 @@ Mapping run time: 179.0 s
 === MAPPING FAILED ===
 Press reset for another run.
 ===== Connection lost 18:38:30 =====
+===== EEPROM dump 2026-12-08 11:56:54 =====
+E???IhFBR? i?B)!Ci???kBW??V=== SAVED LOG (last run, from EEPROM) ===
+[0] log started at the hand signal
+[3] STAGE 2: line
+[3] ir raw 892 890 914 917 892 881 882 887
+[3] line found after 2.5 cm
+[4] line: corner pivot right
+[8] line: corner pivot right
+[11] line followed 331.9 cm, end special cell found, stopped on its 2nd white strip
+[11] mk white1 5.1>black
+[13] mk black 11.3>white2
+[13] mk white2 1.5>FOUND
+[13] STAGE 2 result: end special cell found, stopped on its 2nd white strip, stack free 6655
+[14] centre: skew not measured
+[14] centre: L 0.5 R 6.3
+[18] centre: done, heading error -0.4 deg
+
+(533 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-08 15:30:19 =====
+A??d??@??g)a?cG?a0i??BB=?1???C=== SAVED LOG (last run, from EEPROM) ===
+DIP 6 -> 6
+IR cal (config.h) W/B: 805/1022 722/1017 731/1020 733/1019 720/1017 727/1016 743/1018 740/1017
+[0] log started at the hand signal
+[4] FAST RUN from the line start
+[4] 9x9 with on-the-go turns
+[4] STAGE 2: line
+[4] ir raw 816 796 900 921 892 799 770 814
+[5] line found after 1.0 cm
+[6] line: corner pivot right
+[9] line followed 199.2 cm, end special cell found, stopped on its 2nd white strip
+[10] mk white1 4.5>black
+[11] mk black 11.4>white2
+[11] mk white2 1.5>FOUND
+[12] STAGE 2 result: end special cell found, stopped on its 2nd white strip, stack free 483
+[12] centre: skew -2.0 deg
+[13] centre: L 1.2 R 6.3 -> left wall
+[17] centre: done, heading error -0.3 deg
+[28] OTG 9x9 ABORTED: turn timeout, legs 10/12, 11.3s
+[28] t1R o3.0 L2.4 R4.0 m2.0/3.0
+[28] t2R o0.0 L2.7 R2.7 m2.2/2.6
+[28] t3L o0.0 L4.6 R6.2 m3.4/6.1
+[28] t4L o0.0 L4.0 R5.7 m4.0/5.7
+[28] t5R o1.1 L2.3 R3.9 m1.7/3.5
+[29] t6L o0.0 L11.9 R4.4 m2.7/4.3
+[29] t7R o1.3 L3.1 R2.1 m1.0/1.6
+[29] t8R o0.6 L3.4 R7.3 m3.3/7.3
+[29] t9L o1.0 L8.0 R2.0 m8.0/2.0
+[29] t10R o9.9 L4.5 R3.2 m4.4/1.7
+[29] fast run total 24.8s
+
+(1091 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-08 18:23:38 =====
+$F?SI?eBc?!#C?a0??B?? e;,E=?=== SAVED LOG (last run, from EEPROM) ===
+DIP 8 -> 8
+IR cal (config.h) W/B: 805/1022 722/1017 731/1020 733/1019 720/1017 727/1016 743/1018 740/1017
+[0] log started at the hand signal
+[3] FAST RUN from the 4x4 start
+[3] 9x9 on-the-go, profile 70
+[3] end cell turn centring off
+[9] OTG70 4x4 ok, legs 4/4
+[9] FAST RUN: at the 4x4 exit
+[9] STAGE 2: line
+[9] ir raw 793 759 770 772 770 773 720 802
+[10] line found after 7.8 cm
+[12] line: corner pivot right
+[15] line: corner pivot right
+[18] line followed 332.7 cm, end special cell found, stopped on its 2nd white strip
+[19] mk white1 4.2>black
+[20] mk black 11.2>white2
+[20] mk white2 1.5>FOUND
+[21] STAGE 2 result: end special cell found, stopped on its 2nd white strip, stack free 627
+[21] centre: skew -1.3 deg
+[22] centre: L 1.7 R 4.8 no turns (off)
+[22] centre: done, heading error 0.7 deg
+[32] OTG70 9x9 AT THE GOAL, legs 11/11, 9.4s
+[32] t1R o8.2 L1.9 R4.4 m0.9/4.0
+[32] t2R o0.3 L3.3 R3.6 m0.6/2.6
+[32] t3L o0.0 L27.1 R7.0 m3.2/6.9
+[32] t4L o3.1 L51.5 R1.3 m6.0/1.2
+[32] t5R o0.0 L2.3 R3.1 m2.2/0.8
+[32] t6L o0.1 L26.2 R2.8 m4.6/1.1
+[32] t7R o0.3 L3.3 R4.3 m3.2/3.1
+[32] t8R o0.0 L2.8 R1.9 m2.7/1.8
+[32] t9L o0.4 L13.0 R5.9 m3.8/5.9
+[32] t10L o1.9 L5.5 R6.3 m5.2/6.3
+[33] fast run total 29.8s
+[33] --- hand signal ---
+[91] FAST RUN from the 4x4 start
+[91] 9x9 on-the-go, profile 70
+[91] end cell turn centring off
+[93] turn 90 GYRO FAIL ms 596 gr 0/0
+
+(1365 of 3453 bytes used)
+=== END SAVED LOG ===

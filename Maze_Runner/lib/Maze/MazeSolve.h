@@ -50,6 +50,12 @@ bool fastestRouteProven(const Maze &maze, uint8_t start, uint8_t heading, const 
 uint8_t usefulUnvisited(const Maze &maze, uint8_t start, uint8_t heading, const RouteCost &cost,
                         uint8_t targets[]);
 
+// Same purpose with far less stack (about half of usefulUnvisited): marks the unvisited cells
+// of the fastest hopeful route (unknown walls open) when it beats the known route.
+// 0 = the known route is proven fastest (or there is no goal).
+uint8_t routeCandidateCells(const Maze &maze, uint8_t start, uint8_t heading, const RouteCost &cost,
+                            uint8_t targets[]);
+
 struct Move {
     int8_t  turn;    // first turn: -1 left, 0 none, +1 right, 2 around
     uint8_t cells;   // then drive this many cells

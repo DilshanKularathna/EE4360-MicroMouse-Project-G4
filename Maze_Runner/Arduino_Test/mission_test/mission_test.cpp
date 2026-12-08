@@ -40,6 +40,10 @@ float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 #ifndef DEADEND_CENTER
 #define DEADEND_CENTER 1
 #endif
+// 1 = at a dead end: centre on the end wall, then ONE 180 turn (instead of 90 + side centring + 90)
+#ifndef DEADEND_U180
+#define DEADEND_U180 0
+#endif
 
 void setup() {
     elogStackPaint(); // stack check for the run log (lib/EventLog)
@@ -73,6 +77,7 @@ void setup() {
     pinMode(PIN_ULTRA_RIGHT_ECHO, INPUT);
 
     mazeOpt.deadEndCentre = DEADEND_CENTER;
+    mazeOpt.deadEnd180    = DEADEND_U180;
 
     Serial.println(F("========================================"));
     Serial.print(F("MISSION TEST - stage ")); Serial.println(MISSION_STAGE);

@@ -513,8 +513,40 @@ bool skewMeasure(float &deg, uint8_t &edges) {
 }
 
 // ================================================================
+// PHASE TIMER
+// ================================================================
+#define PHASE_MAX 14
+static const __FlashStringHelper *phaseName[PHASE_MAX];
+static unsigned long phaseAt[PHASE_MAX];   // ms since phaseBegin() at the end of each phase
+static uint8_t       phaseCount = 0;
+static unsigned long phaseT0    = 0;
+
+void phaseBegin() { phaseCount = 0; phaseT0 = millis(); }
+
+void phaseMark(const __FlashStringHelper *name) {
+    unsigned long t    = millis() - phaseT0;
+    unsigned long prev = phaseCount ? phaseAt[phaseCount - 1] : 0;
+    if (phaseCount < PHASE_MAX) { phaseName[phaseCount] = name; phaseAt[phaseCount] = t; phaseCount++; }
+    Serial.print(F("TIME ")); Serial.print(name);
+    Serial.print(F(" +")); Serial.print(t - prev);
+    Serial.print(F(" ms (")); Serial.print(t); Serial.println(F(" ms)"));
+}
+
+void phasePrint(Print &out) {
+    out.print(F("times ms:"));
+    unsigned long prev = 0;
+    for (uint8_t i = 0; i < phaseCount; i++) {
+        out.print(' '); out.print(phaseName[i]); out.print(' '); out.print(phaseAt[i] - prev);
+        prev = phaseAt[i];
+    }
+    out.print(F(" total ")); out.println(prev);
+}
+
+// ================================================================
 // LINE MODE
 // ================================================================
+static float lastLineFoundCm = -1.0f;
+float lineSearchFoundCm() { return lastLineFoundCm; }
 // A line under the array: some sensors on the line, the rest on the background.
 static bool linePatternNow() {
     uint8_t onLine = LINE_IS_WHITE ? lineWhiteCount() : lineBlackCount();
@@ -534,7 +566,8 @@ const char *lineModeResultName(LineModeResult r) {
 
 // End of the line: black area seen. Slow down, drive straight (encoders keep it straight; the
 // PID would pivot on the all-white strips) and stop as soon as the end special cell's second
-// white strip is confirmed (MARKER_W2_CONFIRM_CM into it).
+// white strip is confirmed (MARKER_W2_CONFIRM_CM into it), then roll on without stopping until
+// the wheel axle is on the cell centre (middle of the black square).
 static LineModeResult finishEndMarker(bool (*abortCheck)()) {
     Serial.println(F("LINE MODE: end of the line - slowing down, looking for the end special cell"));
     lineOdoReset();
@@ -547,7 +580,24 @@ static LineModeResult finishEndMarker(bool (*abortCheck)()) {
         MarkerState m = markerUpdate(cm);
         skewUpdate(cm);
         if (m == MARKER_FOUND) {
+            phaseMark(F("endcell"));
+            float blackCm, white2Cm;
+            if (markerBands(blackCm, white2Cm)) {
+                // where the IR array is when the axle is on the centre (same cm scale)
+                float target = (blackCm + white2Cm) / 2.0f + MARKER_CENTRE_OFFSET_CM + IR_ARRAY_AHEAD_CM;
+                if (target - cm <= END_CENTRE_MAX_CM) {
+                    while (cm < target) {
+                        if (abortCheck && abortCheck()) { stopMotors(); return LINE_ABORTED; }
+                        lineDriveStraight(LINE_END_DUTY);
+                        delay(3);
+                        cm = lineOdoCm();
+                        lineReadSensors();
+                        skewUpdate(cm);
+                    }
+                }
+            }
             stopMotors();
+            phaseMark(F("roll"));
             Serial.print(F("LINE MODE: end special cell found, stopped "));
             Serial.print(cm, 1);
             Serial.println(F(" cm after the end of the line"));
@@ -563,8 +613,10 @@ static LineModeResult finishEndMarker(bool (*abortCheck)()) {
     }
 }
 
-LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
+LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)(), float fastCm) {
     LineModeResult result;
+    phaseBegin();
+    lastLineFoundCm = -1.0f;
 
     // 0) A move may have stopped in the middle of the pattern: finish it first
     if (finishMarker && markerState() != MARKER_FOUND) {
@@ -587,20 +639,29 @@ LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
             lineDriveStraight(LINE_SEARCH_DUTY);
             delay(5);
         }
+        phaseMark(F("marker"));
     }
 
     // 1) Drive straight (over the rest of the white strip and the small black part)
-    //    until the line pattern has lasted LINE_FOUND_CM
-    Serial.println(F("LINE MODE: searching for the line"));
+    //    until the line pattern has lasted LINE_FOUND_CM. fastCm > 0: the first fastCm faster.
+    Serial.print(F("LINE MODE: searching for the line"));
+    if (fastCm > 0.0f) {
+        Serial.print(F(", first ")); Serial.print(fastCm, 1);
+        Serial.print(F(" cm at duty ")); Serial.print(LINE_APPROACH_DUTY, 0);
+    }
+    Serial.println();
     lineReadSensors();                        // run log: what the array sees here (white ~730, black ~1017)
     elog.print(F("ir raw"));
     for (int i = 0; i < NUM_SENSORS; i++) { elog.print(' '); elog.print(rawSensors[i]); }
     elog.println();
     lineOdoReset();
     float patternStart = -1.0f;
+    unsigned long searchStart = millis();
+    bool approachDone = fastCm <= 0.0f;
     while (true) {
         if (abortCheck && abortCheck()) { stopMotors(); return LINE_ABORTED; }
         float cm = lineOdoCm();
+        if (!approachDone && cm >= fastCm) { approachDone = true; phaseMark(F("approach")); }
         if (cm > LINE_SEARCH_MAX_CM) { stopMotors(); Serial.println(F("LINE MODE: no line found")); elog.print(F("line: NOT FOUND, ir raw"));
             for (int i = 0; i < NUM_SENSORS; i++) { elog.print(' '); elog.print(rawSensors[i]); }
             elog.println(); return LINE_NOT_FOUND; }
@@ -612,9 +673,19 @@ LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
         } else {
             patternStart = -1.0f;
         }
-        lineDriveStraight(LINE_SEARCH_DUTY);
+        float duty = LINE_SEARCH_DUTY;
+        if (!approachDone && LINE_APPROACH_DUTY > LINE_SEARCH_DUTY) {   // ramp up, back down before fastCm
+            const float span = LINE_APPROACH_DUTY - LINE_SEARCH_DUTY;
+            float up   = LINE_SEARCH_DUTY + span * (millis() - searchStart) / (float)LINE_APPROACH_RAMP_MS;
+            float down = LINE_SEARCH_DUTY + span * (fastCm - cm) / LINE_APPROACH_DECEL_CM;
+            duty = constrain(min(up, down), (float)LINE_SEARCH_DUTY, (float)LINE_APPROACH_DUTY);
+        }
+        lineDriveStraight((int)(duty + 0.5f));
         delay(5);
     }
+    lastLineFoundCm = patternStart;
+    if (!approachDone) phaseMark(F("approach"));   // line seen before the end of the fast part
+    phaseMark(F("search"));
     Serial.print(F("LINE MODE: line found after "));
     Serial.print(lineOdoCm(), 1);
     Serial.println(F(" cm, following"));
@@ -670,6 +741,7 @@ LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)()) {
     }
     float followedCm = lineOdoCm();
     if (result != LINE_DONE_END) stopMotors();
+    phaseMark(F("follow"));
     Serial.print(F("LINE MODE: following ended after "));
     Serial.print(followedCm, 1);
     Serial.println(F(" cm"));

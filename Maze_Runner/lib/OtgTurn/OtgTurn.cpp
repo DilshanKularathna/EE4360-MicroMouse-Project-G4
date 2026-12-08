@@ -6,6 +6,7 @@
 #include "Ultrasonic.h"
 #include "Sensing.h"     // median3, wallError
 #include "OtgInternal.h"
+#include "OtgParamsFill.h"
 
 enum { PH_CRUISE = 0, PH_TURN = 1, PH_EXIT = 2 };
 
@@ -63,37 +64,34 @@ void otgLogAdd(unsigned long t, float d, float yaw, float rate, uint8_t phase, u
     s.front = (uint8_t)constrain(front, 0.0f, 255.0f);
 }
 
-OtgParams otgDefaultParams() {
-    OtgParams p;
-    p.cruiseDuty    = OTG_CRUISE_DUTY;
-    p.outerDuty     = OTG_OUTER_DUTY;
-    p.turnRadiusCm  = OTG_TURN_RADIUS_CM;
-    p.pivotLeadCm   = OTG_PIVOT_LEAD_CM;
-    p.endLeadS      = OTG_END_LEAD_S;
-    p.exitStartDuty = OTG_EXIT_START_DUTY;
-    p.exitRampMs    = OTG_EXIT_RAMP_MS;
-    p.frontTrigger  = OTG_FRONT_TRIGGER;
-    return p;
+OtgParams otgDefaultParams() { return otgParamsFromConfig(); }
+
+OtgParams otgProfileParams(uint8_t profile) {
+    if (profile == 70) return otgParams70();
+    if (profile == 80) return otgParams80();
+    return otgDefaultParams();
 }
 
 void otgPrintParams(const OtgParams &p) {
-    Serial.print(F("OTG PARAMS cruise="));   Serial.print(p.cruiseDuty, 0);
+    Serial.print(F("OTG PARAMS profile="));  Serial.print(p.profile);
+    Serial.print(F(" cruise="));             Serial.print(p.cruiseDuty, 0);
     Serial.print(F(" outer="));              Serial.print(p.outerDuty, 0);
     Serial.print(F(" radius="));             Serial.print(p.turnRadiusCm, 2);
     Serial.print(F(" pivotLeadCm="));        Serial.print(p.pivotLeadCm, 1);
-    Serial.print(F(" leadSkew="));           Serial.print(OTG_PIVOT_LEAD_SKEW_CM, 1);
-    Serial.print(F(" yawComp="));            Serial.print(OTG_PIVOT_YAW_COMP, 2);
+    Serial.print(F(" leadSkew="));           Serial.print(p.leadSkewCm, 1);
+    Serial.print(F(" yawComp="));            Serial.print(p.yawComp, 2);
     Serial.print(F(" endLeadS="));           Serial.print(p.endLeadS, 2);
     Serial.print(F(" exitStart="));          Serial.print(p.exitStartDuty, 0);
     Serial.print(F(" exitRampMs="));         Serial.print(p.exitRampMs, 0);
     Serial.print(F(" frontTrigger="));       Serial.print(p.frontTrigger ? 1 : 0);
-    Serial.print(F(" wallGain="));           Serial.print(OTG_WALL_YAW_GAIN, 1);
-    Serial.print(F(" wallKi="));             Serial.print(OTG_WALL_YAW_KI, 2);
-    Serial.print(F(" wallMax="));            Serial.print(OTG_WALL_YAW_MAX, 1);
-    Serial.print(F(" closeCm="));            Serial.print(OTG_CLOSE_WALL_CM, 1);
-    Serial.print(F(" closeGain="));          Serial.print(OTG_CLOSE_WALL_GAIN, 1);
+    Serial.print(F(" wallGain="));           Serial.print(p.wallGain, 1);
+    Serial.print(F(" wallKi="));             Serial.print(p.wallKi, 2);
+    Serial.print(F(" wallMax="));            Serial.print(p.wallMax, 1);
+    Serial.print(F(" closeCm="));            Serial.print(p.closeWallCm, 1);
+    Serial.print(F(" closeGain="));          Serial.print(p.closeWallGain, 1);
     Serial.print(F(" headKp="));             Serial.print(OTG_HEAD_KP, 2);
-    Serial.print(F(" headKd="));             Serial.print(OTG_HEAD_KD, 3);
+    Serial.print(F(" headKd="));             Serial.print(p.headKd, 3);
+    Serial.print(F(" decelCm="));            Serial.print(p.decelCm, 1);
     Serial.print(F(" ff="));                 Serial.println(OTG_FF_STEER, 1);
 }
 
@@ -124,25 +122,25 @@ static uint8_t pack10(float cm) {
 // Heading offset (deg) from the side walls, same idea as StraightMove: + = turn right.
 // A side reading above OTG_WALL_MAX_CM is not used: at the end of a wall the sensor sees the
 // post or the far wall at an angle (7-11 cm), which looked like the robot being far off centre.
-float otgWallYawOffset(float l, float r) {
+float otgWallYawOffset(const OtgParams &p, float l, float r) {
     if (l > OTG_WALL_MAX_CM) l = 100.0f;
     if (r > OTG_WALL_MAX_CM) r = 100.0f;
-    float off = -OTG_WALL_YAW_GAIN * wallError(l, r);
-    if (l < OTG_CLOSE_WALL_CM) off += OTG_CLOSE_WALL_GAIN * (OTG_CLOSE_WALL_CM - max(l, 0.0f));
-    if (r < OTG_CLOSE_WALL_CM) off -= OTG_CLOSE_WALL_GAIN * (OTG_CLOSE_WALL_CM - max(r, 0.0f));
-    return constrain(off, -OTG_WALL_YAW_MAX, OTG_WALL_YAW_MAX);
+    float off = -p.wallGain * wallError(l, r);
+    if (l < p.closeWallCm) off += p.closeWallGain * (p.closeWallCm - max(l, 0.0f));
+    if (r < p.closeWallCm) off -= p.closeWallGain * (p.closeWallCm - max(r, 0.0f));
+    return constrain(off, -p.wallMax, p.wallMax);
 }
 
 // Slow heading correction from the side walls (the integral of the centring). The gyro's
 // "straight" drifts over a long run (scale error on every turn): the robot then holds a heading a
 // few degrees off the corridor and runs 1-2 cm off centre, which eats the 1.5 cm clearance at the
 // next turn. bias is added to the heading target and kept across turns. OTG_WALL_YAW_KI = 0: off.
-void otgWallBias(float &bias, float l, float r, float rate, float dt) {
-    if (OTG_WALL_YAW_KI <= 0.0f || fabs(rate) > 20.0f) return;
+void otgWallBias(const OtgParams &p, float &bias, float l, float r, float rate, float dt) {
+    if (p.wallKi <= 0.0f || fabs(rate) > 20.0f) return;
     if (l > OTG_WALL_MAX_CM) l = 100.0f;
     if (r > OTG_WALL_MAX_CM) r = 100.0f;
     if (l >= WALL_THRESHOLD && r >= WALL_THRESHOLD) return;   // no wall to centre on
-    bias -= OTG_WALL_YAW_KI * wallError(l, r) * dt;
+    bias -= p.wallKi * wallError(l, r) * dt;
     bias  = constrain(bias, -OTG_WALL_BIAS_MAX, OTG_WALL_BIAS_MAX);
 }
 
@@ -275,7 +273,7 @@ OtgResult otgRun(int8_t dir, uint8_t approachCells, uint8_t exitCells, const Otg
                              OTG_START_DUTY + (p.cruiseDuty - OTG_START_DUTY) * (now - t0) / OTG_RAMP_MS);
             if (dir == 0) {   // straight test: slow down and stop on the last cell centre
                 float remaining = cellCentre - d;
-                float cap = OTG_END_DUTY + (p.cruiseDuty - OTG_END_DUTY) * remaining / OTG_DECEL_CM;
+                float cap = OTG_END_DUTY + (p.cruiseDuty - OTG_END_DUTY) * remaining / p.decelCm;
                 duty = max(min(duty, cap), OTG_END_DUTY);
                 if (remaining <= 0.3f) break;
             }
@@ -283,10 +281,10 @@ OtgResult otgRun(int8_t dir, uint8_t approachCells, uint8_t exitCells, const Otg
             // gyro alone holds the heading (the turn cell's sides are open or only posts).
             float target = bias;
             if (d < wallSteerEnd) {
-                otgWallBias(bias, sideL, sideR, rate, loopDt);
-                target += otgWallYawOffset(sideL, sideR);
+                otgWallBias(p, bias, sideL, sideR, rate, loopDt);
+                target += otgWallYawOffset(p, sideL, sideR);
             }
-            float steer = OTG_HEAD_KP * (yaw - target) + OTG_HEAD_KD * rate + OTG_FF_STEER;
+            float steer = OTG_HEAD_KP * (yaw - target) + p.headKd * rate + OTG_FF_STEER;
             steer = constrain(steer, -OTG_CRUISE_STEER_MAX, OTG_CRUISE_STEER_MAX);
             cmdL = duty - steer;
             cmdR = duty + steer;
@@ -341,15 +339,15 @@ OtgResult otgRun(int8_t dir, uint8_t approachCells, uint8_t exitCells, const Otg
             float remaining = exitCm - dir * x;
             float duty = p.exitStartDuty + (p.cruiseDuty - p.exitStartDuty) * (now - tExit) / p.exitRampMs;
             duty = min(duty, p.cruiseDuty);
-            float cap = OTG_END_DUTY + (p.cruiseDuty - OTG_END_DUTY) * remaining / OTG_DECEL_CM;
+            float cap = OTG_END_DUTY + (p.cruiseDuty - OTG_END_DUTY) * remaining / p.decelCm;
             duty = max(min(duty, cap), OTG_END_DUTY);
 
             float target = heading + bias;
             if (d - dTurnEnd >= OTG_EXIT_WALL_CM) {
-                otgWallBias(bias, sideL, sideR, rate, loopDt);
-                target += otgWallYawOffset(sideL, sideR);
+                otgWallBias(p, bias, sideL, sideR, rate, loopDt);
+                target += otgWallYawOffset(p, sideL, sideR);
             }
-            float steer = OTG_HEAD_KP * (yaw - target) + OTG_HEAD_KD * rate + OTG_FF_STEER;
+            float steer = OTG_HEAD_KP * (yaw - target) + p.headKd * rate + OTG_FF_STEER;
             steer = constrain(steer, -OTG_EXIT_STEER_MAX, OTG_EXIT_STEER_MAX);
             float lp = max(duty - steer, 0.0f);
             float rp = max(duty + steer, 0.0f);
