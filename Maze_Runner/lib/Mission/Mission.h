@@ -26,9 +26,20 @@ bool missionSmallMaze(uint8_t size = 4, bool patternStop = true);
 // the pattern); false when the robot was placed by hand on the second white strip.
 // On success (stopped on the end special cell) it also centres the robot on that cell.
 // sideTurns: passed to missionCentreEndCell().
-// fastCm > 0: the line search drives the first fastCm faster (runLineMode).
-// Prints the per-phase times (line mode + centring) on Serial and in the run log.
-LineModeResult missionLine(bool finishMarker, bool sideTurns = true, float fastCm = 0.0f);
+LineModeResult missionLine(bool finishMarker, bool sideTurns = true);
+
+// Quick stage 2 (mission_run DIP setting 9 only; missionLine above is not affected): the robot
+// stands on the start special cell facing the line. fastCm > 0: the first fastCm of the line search
+// at QUICK_LINE_APPROACH_DUTY. Quick line mode (QUICK_* speeds, brake zone from the saved line
+// length, gyro running over the end cell) and missionCentreEndCellQuick(). Prints the per-phase
+// times on Serial and in the run log.
+LineModeResult missionLineQuick(float fastCm);
+
+// Quick variant of missionCentreEndCell() (separate code, the std one is untouched): the gyro runs
+// over the end cell so there is no recalibration, small skew as a heading offset instead of a turn,
+// forward correction only from QUICK_FWD_MIN_CM, no 90-degree side centring unless QUICK_SIDE_TURNS.
+// All QUICK_* values are in config.h.
+void missionCentreEndCellQuick();
 
 // Centre on the end special cell (= 9x9 start cell; walls left and right, open ahead and behind).
 // 1. Square up: turn by the skew measured from the band edges (outer IR sensors).
@@ -64,26 +75,21 @@ void missionMain();
 // Details in Mission.cpp.
 void missionLineMain();
 
-// Complete competition firmware (env:mission_run). DIP read at reset (SW4 used unless built with
-// -DMISSION_IGNORE_SW4=1, then settings 8-11 are not reachable):
+// Complete competition firmware (env:mission_run). DIP read once at reset; the serial monitor
+// prints the switches, the setting number and its name. One run per reset (no hand signal: the
+// run starts 3 s after the reset).
 // On-the-go settings: the 4x4 part is on-the-go too (MISSION_OTG_4X4, MISSION_OTG_4X4_PROFILE).
 // No centring in the 4x4 start cell (MISSION_START_CENTRE): place the axle on the cell centre.
-//   all off       MAPPING RUN: 4x4 (any cell, any facing) -> special cell = the 4x4 exit -> line ->
-//                 end special cell -> 9x9 mapped (until the fastest route is proven) -> map saved.
-//                 Then: robot back in its 4x4 start cell + hand signal = fast run (no reset needed).
-//   SW1           FAST RUN: robot in the 4x4 cell the mapping run started from, SAME facing ->
+//   SW1           MAPPING RUN: 4x4 (any cell, any facing) -> special cell = the 4x4 exit -> line ->
+//                 end special cell -> 9x9 mapped -> maps saved.
+//   SW2           FAST RUN: robot in the 4x4 cell the mapping run started from, SAME facing ->
 //                 known route to the 4x4 exit -> line -> end cell -> shortest route to the white
-//                 cell, stop-and-turn at MISSION_GOAL_SPEED (saved maps). Hand signal = again.
-//   SW1+SW3       the SW1 fast run, 9x9 with on-the-go turns, profile 70 (OtgTurnConfig70.h)
-//   SW2+SW3       the SW1 fast run, 9x9 with on-the-go turns, profile 80 (OtgTurnConfig80.h)
+//                 cell, stop-and-turn at MISSION_GOAL_SPEED (saved maps).
+//   SW1+SW3       the SW2 fast run, 9x9 with on-the-go turns, profile 70 (OtgTurnConfig70.h)
+//   SW2+SW3       the SW2 fast run, 9x9 with on-the-go turns, profile 80 (OtgTurnConfig80.h)
 //   SW4           as SW1+SW3 (70), but no 90-turn sideways centring on the end special cell
-//   SW4+SW1       as SW2+SW3 (80), but no 90-turn sideways centring on the end special cell
-//   SW1+SW2       fast run from the start special cell (facing the line), 4x4 skipped, stop-and-turn
-//   SW4+SW2       fast run from the start special cell, 9x9 on-the-go, profile 70 (for tuning)
-//   SW4+SW1+SW2   fast run from the start special cell, 9x9 on-the-go, profile 80 (for tuning)
-//   SW2           line + 9x9 mapping (robot on the start special cell): if the 4x4 part fails
-//   SW3           9x9 mapping only (robot on the end special cell facing the 9x9)
-//   SW1+SW2+SW3   erase the saved 9x9 map
+//   all on        erase the WHOLE EEPROM: both maps, run logs, IR calibration, saved line data
+//   anything else (all off included): nothing, the robot stays still.
 void missionRunMain();
 
 #endif // MISSION_H

@@ -12,6 +12,6 @@ void  readAllSensorsGyro();                          // readAllSensors() with gy
 float median3(const float *v);                       // median of 3 values
 void  senseMedian(float &f, float &l, float &r);     // 3 readings per sensor, median of each
 float wallError(float l, float r);                   // + = robot too close to the right wall
-void  waitForHandSignal();                           // hand over the front sensor, then away, then 3 s
+void  waitForHandSignal();                           // no hand signal: 3 s pause, once per reset (then halts)
 
 #endif // SENSING_H

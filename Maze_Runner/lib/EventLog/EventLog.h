@@ -32,6 +32,7 @@ void elogStart();      // first call after reset: clears the log and starts it; 
 void elogHold();       // finish pending log writes and pause (before any other EEPROM access)
 void elogRelease();    // resume after elogHold()
 bool elogDump();       // print the saved log; false = none
+uint16_t elogFree();   // bytes still free in the log area (0 = log off or full)
 
 // Stack check: elogStackPaint() first thing in setup(); elogStackFree() = the smallest gap there
 // has been between the stack and the variables (bytes). Near 0 = memory ran out.

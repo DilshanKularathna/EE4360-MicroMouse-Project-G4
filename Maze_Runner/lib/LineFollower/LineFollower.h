@@ -91,17 +91,43 @@ bool skewMeasure(float &deg, uint8_t &edges);
 // down and drive straight over the end special cell (white strip / black square / white strip),
 // stop on its second white strip.
 // abortCheck (optional) is polled every step; return true to stop (e.g. key press).
-// fastCm > 0: the line search drives the first fastCm at LINE_APPROACH_DUTY (ramped), the rest at
-// LINE_SEARCH_DUTY. The line check runs the whole time.
-LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)() = nullptr, float fastCm = 0.0f);
+LineModeResult runLineMode(bool finishMarker, bool (*abortCheck)() = nullptr);
 const char    *lineModeResultName(LineModeResult r);
-// Where the last line search first saw the line, in cm from where the search started
-// (-1 = not found). The fast run saves it to drive most of that distance faster.
-float          lineSearchFoundCm();
+// Line trace of the last runLineMode() (only when built with -DLINE_TRACE=1, env:mission_line):
+// the settings, the stats (speed, loop time) and one sample every LINE_TRACE_MS.
+// false = not built in, or no line followed yet. Into the run log it writes only what fits.
+bool           lineTraceSave(Print &out);
 
-// ---- Phase timer: where the time goes around the special cells ----
-// phaseBegin() at the start of line mode; phaseMark(name) when a phase ends (prints
-// "TIME name +dt ms (t ms)" on Serial); phasePrint() = every phase in one line.
+// ---- QUICK line mode (mission_run DIP setting 9 only; runLineMode above is not affected) ----
+// A separate copy of the line mode from the robot standing on the start special cell facing the line,
+// with its own speeds and extras. Pass the QUICK_* values in a LineTuning (built in Mission.cpp).
+struct LineTuning {
+    int   searchDuty;     // slow search for the line
+    float approachDuty;   // fast part of the search (fastCm)
+    float endDuty;        // straight drive over the end special cell
+    float endSlowCm;      // the last endSlowCm before the roll target at endSlowDuty (0 = off)
+    float endSlowDuty;
+    float baseDuty;       // line following: duty with the line centred
+    float cornerDuty;     // ...and with |error| >= slowError (curves)
+    int   slowError;
+    float knownLenCm;     // > 0: the line is about this long (saved by an earlier run)...
+    float brakeCm;        // ...so for the last brakeCm of it the base duty is at most brakeDuty,
+    float brakeDuty;      //    and the end of the line is reached slowly
+    void (*endStart)();   // called once when the end special cell drive starts (nullptr = none)
+    void (*endTick)();    // called every step of the end special cell drive (nullptr = none)
+};
+// fastCm > 0: the first fastCm of the line search at tune.approachDuty (ramped), the rest at
+// tune.searchDuty; the line check runs the whole time.
+LineModeResult runLineModeQuick(float fastCm, const LineTuning &tune);
+// Where the last quick line search first saw the line, in cm from where the search started
+// (-1 = not found), and the distance followed on the line when its end was seen (-1 = no such run).
+float lineSearchFoundCm();
+float lineFollowedCm();
+// The same speeds as lineFollowStep() but given by the caller (lineFollowStep uses the config.h values).
+LineStep lineFollowStepAt(bool driveMotors, float baseDuty, float cornerDuty, int slowError);
+
+// Phase timer of the quick line mode: phaseBegin() at its start; phaseMark(name) when a phase
+// ends (prints "TIME name +dt ms (t ms)"); phasePrint() = every phase in one line.
 void phaseBegin();
 void phaseMark(const __FlashStringHelper *name);
 void phasePrint(Print &out);
