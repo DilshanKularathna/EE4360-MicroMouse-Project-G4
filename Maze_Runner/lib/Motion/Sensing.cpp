@@ -3,6 +3,7 @@
 #include "config.h"
 #include "Ultrasonic.h"
 #include "Gyro.h"
+void stopMotors();   // MotorDriver.cpp
 
 // Waits while keeping the gyro heading up to date (no long gaps between gyro updates).
 void gyroWait(unsigned long ms) {
@@ -55,17 +56,17 @@ float wallError(float l, float r) {
     return 0.0f;
 }
 
-// Waits for a hand over the front sensor (3 readings under 5 cm), then for it to go away.
+// No hand signal any more: the run starts after a fixed 3 s pause. Only one start per power-up /
+// reset; if a run loop asks again (run finished or stopped) the robot stays put until reset.
 void waitForHandSignal() {
-    Serial.println(F("Centre the robot in cell 1, then cover the front sensor with your hand and take it away."));
-    int seen = 0;
-    while (seen < 3) {
-        seen = (readUltrasonic(PIN_ULTRA_FRONT_TRIG, PIN_ULTRA_FRONT_ECHO) < 5.0f) ? seen + 1 : 0;
-        delay(60);
+    static bool started = false;
+    if (started) {
+        Serial.println(F("Run finished. Press reset for another run."));
+        stopMotors();
+        while (true) {}
     }
-    Serial.println(F("Hand seen - take it away."));
-    elogStart();   // run log in EEPROM (only in firmware that called elogEnable())
-    while (readUltrasonic(PIN_ULTRA_FRONT_TRIG, PIN_ULTRA_FRONT_ECHO) < 10.0f) delay(60);
+    started = true;
     Serial.println(F("Starting in 3 s. Keep clear and do not touch the robot."));
+    elogStart();   // run log in EEPROM (only in firmware that called elogEnable())
     delay(3000);
 }

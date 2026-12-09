@@ -129,6 +129,7 @@ void setup() {
 
     Serial.println();
     Serial.println("=== Line mode test ===");
+    linePrintCalibration(Serial);   // which values are in use (config.h or EEPROM)
     Serial.println("Commands: v=view  g=follow  m=marker run  l=line mode  f=full (marker + line)");
 }
 

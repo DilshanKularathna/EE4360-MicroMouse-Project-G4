@@ -326,14 +326,16 @@ bool exploreMaze() {
             continue;
         }
         // Next step is into a visited cell: drive the whole known stretch as one route, without
-        // stopping to sense in each cell (9x9 only: in the 4x4 the IR array watches every move).
-        if (mazeOpt.fastBacktrack && !driveOpt.lineMarker &&
+        // stopping to sense in each cell. Not while the IR array must stop a move on the special
+        // cell (markerStop): there every move is watched. Same speed as the mapping moves.
+        if (mazeOpt.fastBacktrack && !(driveOpt.lineMarker && driveOpt.markerStop) &&
             mazeMap.isVisited(mazeMap.neighbour(mazeCell, dir))) {
             int n = knownPathMoves(targets);
             if (n > 0) {
                 Serial.print(F("  through visited cells: ")); printRoute(mazeRoute, n, Serial);
                 elog.print(F("backtrack ")); elog.print(n); elog.println(F(" moves"));
                 bool done = driveRoute(mazeRoute, n);
+                if (driveOpt.lineMarker) markerWhiteCm();   // white on the way: visited cells, drop it
                 if (mazeAbort) { ok = false; break; }
                 if (++moves >= 400) {
                     Serial.println(F("STOP: too many moves (sensor or drive problem?)"));

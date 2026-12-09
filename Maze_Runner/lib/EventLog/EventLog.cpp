@@ -82,6 +82,18 @@ size_t EventLog::write(uint8_t c) {
 
 void elogEnable() { enabled = true; }
 
+uint16_t elogFree() {
+    if (!enabled || !started) return 0;
+    uint16_t p, queued;
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        p      = pos;
+        queued = (uint8_t)((qHead + QUEUE_SIZE - qTail) % QUEUE_SIZE);
+    }
+    uint16_t used = (p - ELOG_TEXT) + queued;
+    uint16_t room = ELOG_END - 1 - ELOG_TEXT;   // the last byte is kept for the terminator
+    return used >= room ? 0 : room - used;
+}
+
 void elogDisable() {
     if (!enabled) return;
     elogHold();

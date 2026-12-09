@@ -33267,3 +33267,12 @@ IR cal (config.h) W/B: 805/1022 722/1017 731/1020 733/1019 720/1017 727/1016 743
 
 (1365 of 3453 bytes used)
 === END SAVED LOG ===
+===== EEPROM dump 2026-12-09 13:15:36 =====
+MF??<BR? )F7ic!a_[BS^	H??
+FVV=== SAVED LOG (last run, from EEPROM) ===
+[0] log started at the hand signal
+[3] STAGE 2: line
+[3] ir raw 853 831 835 832 826 826 794 848
+
+(96 of 3453 bytes used)
+=== END SAVED LOG ===

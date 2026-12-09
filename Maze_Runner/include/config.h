@@ -51,7 +51,7 @@ const uint8_t IR_PINS[8] = {A7, A6, A5, A4, A3, A2, A1, A0};   // [0] = robot's 
 // --- 4-way DIP switch (mode select) ---
 // Wiring: resistor from each pin to GND, other side of the switch to 5V -> ON reads HIGH.
 // Never configure these pins as outputs.
-const uint8_t DIP_PINS[4] = {49, 47, 45, 43};   // [0] = SW1 ... [3] = SW4
+const uint8_t DIP_PINS[4] = {48, 44, 46, 40};   // [0] = SW1 ... [3] = SW4
 #define DIP_ON_LEVEL         HIGH
 
 
@@ -101,8 +101,8 @@ const float TICKS_PER_180_DEG    = 956.0f;    // provisional: 2 x 90 deg, not me
 #define IR_CAL_ADDR        4000      // EEPROM: after the small-maze map slot (3584 + ~100)
 #define IR_CAL_MS          8000      // hand-slide calibration time
 #define IR_CAL_MIN_RANGE   150       // black - white below this = sensor not swept / bad: not saved
-const int WHITE_VALUES[8] = {805, 722, 731, 733, 720, 727, 743, 740};
-const int BLACK_VALUES[8] = {1022, 1017, 1020, 1019, 1017, 1016, 1018, 1017};
+const int WHITE_VALUES[8] = {849, 801, 811, 806, 806, 814, 809, 858};
+const int BLACK_VALUES[8] = {988, 983, 983, 983, 985, 983, 967, 987};
 
 
 // ======================================================================================
@@ -324,14 +324,6 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define LINE_SEARCH_DUTY     50      // duty % used to drive straight while looking for the line
 #define LINE_SEARCH_MAX_CM   60.0f   // give up if no line is found within this distance
 #define LINE_FOUND_CM        1.0f    // line pattern must last this long to count as found
-// Fast run from the 4x4: the line starts a fixed distance from the exit cell centre. The mapping
-// run (and the first fast run without it) saves that distance in EEPROM; later fast runs drive
-// up to LINE_APPROACH_MARGIN_CM before it at LINE_APPROACH_DUTY, then search at LINE_SEARCH_DUTY.
-// The line check runs the whole time, so a line seen early still ends the search.
-#define LINE_APPROACH_DUTY      50.0f // duty % of the fast part (keep >= LINE_SEARCH_DUTY)
-#define LINE_APPROACH_MARGIN_CM 5.0f  // slow search starts this far before the saved line distance
-#define LINE_APPROACH_RAMP_MS   200   // duty rises from LINE_SEARCH_DUTY to LINE_APPROACH_DUTY in this time
-#define LINE_APPROACH_DECEL_CM  4.0f  // ...and falls back to LINE_SEARCH_DUTY over this distance
 #define LINE_END_SENSORS     6       // this many sensors black = back on the black maze floor
 #define LINE_END_MAX_CONTRAST 60     // ...and max-min raw below this (floor 20-50; grey background + line 70-130)
 #define LINE_END_ZONE_CM     3.0f    // ...for at least this distance = end of the line: stop following,
@@ -357,6 +349,45 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define LINE_MIN_FOLLOW_CM   30.0f   // no 'line ended' check until this far along the line (ramp at the start lifts the IR array)
 #define LINE_LOST_MS         1500    // line lost (all white) this long = stop line mode (the corner
                                      // pivot runs meanwhile: long enough for a 90 deg turn)
+
+// --- QUICK special cells: ONLY the quick fast runs (mission_run DIP setting 9 = SW1+SW4) ---
+// Nothing above uses these: every other DIP setting keeps the values above. Starting values,
+// NOT tuned on the robot yet.
+// The line starts a fixed distance from the 4x4 exit cell centre. The first quick run measures
+// it and saves it in EEPROM (with the line length); later quick runs drive the first
+// (distance - LINE_APPROACH_MARGIN_CM) at QUICK_LINE_APPROACH_DUTY, then search at
+// QUICK_LINE_SEARCH_DUTY. The line check runs the whole time, so a line seen early still ends it.
+#define LINE_APPROACH_MARGIN_CM  5.0f    // slow search starts this far before the saved line distance
+#define LINE_APPROACH_RAMP_MS    200     // duty rises from the search duty to the approach duty in this time
+#define LINE_APPROACH_DECEL_CM   4.0f    // ...and falls back to the search duty over this distance
+#define QUICK_LINE_SEARCH_DUTY   30      // slow search for the line (after the fast approach)
+#define QUICK_LINE_APPROACH_DUTY 50.0f   // fast part of the search (saved line distance, from the 4x4)
+#define QUICK_LINE_END_DUTY      40.0f   // straight drive over the end special cell
+#define QUICK_END_SLOW_CM        4.0f    // last cm before the roll target at QUICK_END_SLOW_DUTY
+#define QUICK_END_SLOW_DUTY      25.0f   // (less coasting, so less forward correction afterwards)
+// Line following, only once a line length is saved (the quick run saves it after its first run;
+// until then the std LINE_BASE_DUTY is used all the way): faster, and slower for the last cm.
+#define QUICK_LINE_BASE_DUTY     65.0f   // duty % with the line centred (std LINE_BASE_DUTY 60)
+#define QUICK_LINE_CORNER_DUTY   30.0f
+#define QUICK_LINE_SLOW_ERROR    3000
+#define QUICK_LINE_BRAKE_CM      15.0f   // the last cm of the saved line length at QUICK_LINE_BRAKE_DUTY,
+#define QUICK_LINE_BRAKE_DUTY    45.0f   // so the end of the line is reached slowly
+// End special cell: the gyro runs during the end cell drive (zeroed when it starts, bias from the
+// start of the fast run), so after the stop there is no gyro recalibration and no long wait.
+// Falls back to the recalibrating centring (QUICK_SETTLE_MS, QUICK_GYRO_CAL_SAMPLES) with
+// QUICK_SIDE_TURNS 1 or when the gyro is not ready.
+#define QUICK_FLY_SETTLE_MS      80      // coast to a stop before reading the stop position
+#define QUICK_LOG_SIDE           1       // 1 = one side-wall reading (~0.1 s) logged on the way, for tuning;
+                                         // 0 = none (no side reading at all when side turns are off)
+#define QUICK_SETTLE_MS          150     // fallback centring: wait before the gyro recalibration (std 300)
+#define QUICK_GYRO_CAL_SAMPLES   60      // fallback centring: std 100 (2 ms each; refuses if moved)
+#define QUICK_SKEW_OFFSET_MAX_DEG 4.0f   // skew up to this: no turn, North set as a heading offset
+                                         // (bigger, up to SKEW_MAX_DEG: turn as in the std centring)
+#define QUICK_FWD_MIN_CM         1.0f    // forward/back correction only from this error (std 0.5)
+#define QUICK_SIDE_OK_CM         1.5f    // |L - R| / 2 up to this = centred sideways (std 1.0)
+#define QUICK_SIDE_TURNS         0       // 0 = never the 90-degree side centring, left to the 9x9
+                                         // wall steering; 1 = as the std centring (with QUICK_SIDE_OK_CM)
+#define QUICK_FINAL_WAIT_MS      50      // gyro wait at the end of the centring (std 100)
 
 
 // ======================================================================================
