@@ -51,7 +51,7 @@ const uint8_t IR_PINS[8] = {A7, A6, A5, A4, A3, A2, A1, A0};   // [0] = robot's 
 // --- 4-way DIP switch (mode select) ---
 // Wiring: resistor from each pin to GND, other side of the switch to 5V -> ON reads HIGH.
 // Never configure these pins as outputs.
-const uint8_t DIP_PINS[4] = {49, 47, 45, 43};   // [0] = SW1 ... [3] = SW4
+const uint8_t DIP_PINS[4] = {48, 43, 40, 43};   // [0] = SW1 ... [3] = SW4
 #define DIP_ON_LEVEL         HIGH
 
 
