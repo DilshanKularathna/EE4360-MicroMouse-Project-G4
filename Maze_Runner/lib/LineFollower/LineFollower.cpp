@@ -442,7 +442,7 @@ void skewUpdate(float cm) {
 
 // Skew from the right sensor log rk (0 = sensor 0, 2 = sensor 1) paired with sensor 7.
 // width = distance between the two sensors.
-static bool skewFromPair(uint8_t rk, float width, float &deg) {
+static bool skewFromPair(uint8_t rk, float width, float &deg, bool print) {
     float   ang[SKEW_EDGES];
     float   at[SKEW_EDGES];
     bool    toBlk[SKEW_EDGES];
@@ -463,10 +463,12 @@ static bool skewFromPair(uint8_t rk, float width, float &deg) {
         ang[n]   = atan2(r.cm[i] - l.cm[best], width) * 180.0f / PI;
         at[n]    = r.cm[i];
         toBlk[n] = r.toBlack[i];
-        Serial.print(F("skew: edge to "));  Serial.print(toBlk[n] ? "black" : "white");
-        Serial.print(F(" s")); Serial.print(rs); Serial.print('@'); Serial.print(r.cm[i], 2);
-        Serial.print(F(" s7@"));            Serial.print(l.cm[best], 2);
-        Serial.print(F(" -> "));            Serial.print(ang[n], 1); Serial.println(F(" deg"));
+        if (print) {
+            Serial.print(F("skew: edge to "));  Serial.print(toBlk[n] ? "black" : "white");
+            Serial.print(F(" s")); Serial.print(rs); Serial.print('@'); Serial.print(r.cm[i], 2);
+            Serial.print(F(" s7@"));            Serial.print(l.cm[best], 2);
+            Serial.print(F(" -> "));            Serial.print(ang[n], 1); Serial.println(F(" deg"));
+        }
         n++;
     }
     // Use only the black square: its entry edge (to black) and its exit edge (the next edge to
@@ -481,12 +483,15 @@ static bool skewFromPair(uint8_t rk, float width, float &deg) {
         if (iW >= 0) { iB = i; break; }
     }
     if (iB < 0) {
-        Serial.print(F("skew: black square edges not seen by s")); Serial.print(rs);
-        Serial.println(F(" and s7"));
+        if (print) {
+            Serial.print(F("skew: black square edges not seen by s")); Serial.print(rs);
+            Serial.println(F(" and s7"));
+        }
         return false;
     }
     float b = ang[iB], w = ang[iW];
     deg = (w + b) / 2.0f;
+    if (!print) return true;
     Serial.print(F("skew: s")); Serial.print(rs); Serial.print(F("/s7 black square entry ")); Serial.print(b, 1);
     Serial.print(F(", exit "));                   Serial.print(w, 1);
     Serial.print(F(" -> sensor bias "));          Serial.print((b - w) / 2.0f * width * PI / 180.0f, 2);
@@ -494,9 +499,9 @@ static bool skewFromPair(uint8_t rk, float width, float &deg) {
     return true;
 }
 
-bool skewMeasure(float &deg, uint8_t &edges) {
+bool skewMeasure(float &deg, uint8_t &edges, bool print) {
     // Every edge each logged sensor saw (to diagnose a sensor that never changes colour)
-    for (uint8_t k = 0; k < 3; k++) {
+    for (uint8_t k = 0; k < 3 && print; k++) {
         Serial.print(F("skew: s")); Serial.print(EDGE_SENSOR[k]); Serial.print(F(" edges"));
         for (uint8_t i = 0; i < edgeLog[k].n; i++) {
             Serial.print(' ');
@@ -507,12 +512,12 @@ bool skewMeasure(float &deg, uint8_t &edges) {
         Serial.println();
     }
     edges = 2;
-    if (skewFromPair(0, IR_ARRAY_WIDTH_CM, deg)) return true;
+    if (skewFromPair(0, IR_ARRAY_WIDTH_CM, deg, print)) return true;
     // Sensor 0 often reads the black floor as white and misses the square (run 2026-12-07 14:27,
     // 1 of 4). Sensor 1 is the next one in, 6/7 of the array width from sensor 7.
-    if (skewFromPair(2, IR_ARRAY_WIDTH_CM * (NUM_SENSORS - 2) / (NUM_SENSORS - 1), deg)) return true;
+    if (skewFromPair(2, IR_ARRAY_WIDTH_CM * (NUM_SENSORS - 2) / (NUM_SENSORS - 1), deg, print)) return true;
     edges = 0;
-    Serial.println(F("skew: not trusted"));
+    if (print) Serial.println(F("skew: not trusted"));
     return false;
 }
 
@@ -873,6 +878,7 @@ static LineModeResult finishEndMarkerQuick(const LineTuning &T) {
         MarkerState m = markerUpdate(cm);
         skewUpdate(cm);
         if (m == MARKER_FOUND) {
+            if (T.handover) return LINE_DONE_END;   // motors still running: the caller takes over
             phaseMark(F("endcell"));
             float blackCm, white2Cm;
             if (markerBands(blackCm, white2Cm)) {
@@ -1020,6 +1026,7 @@ LineModeResult runLineModeQuick(float fastCm, const LineTuning &T) {
 
     // 3) End special cell
     if (result == LINE_DONE_END) result = finishEndMarkerQuick(T);
+    if (result == LINE_DONE_END && T.handover) return result;   // rolling: no stop, no print
     stopMotors();
     Serial.print(F("LINE MODE: "));
     Serial.println(lineModeResultName(result));

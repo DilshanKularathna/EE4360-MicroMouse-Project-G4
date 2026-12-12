@@ -7,7 +7,9 @@
 // Shared by OtgTurn.cpp (single-turn test), OtgRoute.cpp (goal run) and OtgLogStore.cpp
 // (EEPROM copy of the last run). Not for sketches.
 
-#define OTG_MAX_SAMPLES 160      // RAM: 14 bytes each; goal run: 75 ms each = the LAST 12 s (ring buffer)
+#ifndef OTG_MAX_SAMPLES          // env:mission_run* set it small: their fast runs never print or save the
+#define OTG_MAX_SAMPLES 160      // samples (2.2 KB of RAM, needed as stack by the 9x9 mapping)
+#endif                           // RAM: 14 bytes each; goal run: 75 ms each = the LAST 12 s (ring buffer)
 struct OtgSample {
     uint16_t t;         // ms
     int16_t  d10;       // distance x10 (cm)

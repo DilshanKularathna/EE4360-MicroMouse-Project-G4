@@ -5,6 +5,7 @@
 #include "OtgTurn.h"
 #include "Maze.h"
 #include "MazeSolve.h"
+#include "SafetyStop.h"
 
 // Goal run with on-the-go turns: drives a planned route (Move list from planRoute) without
 // stopping. Every 90 degree turn is an on-the-go turn (OtgTurn settings); the robot stops only
@@ -50,12 +51,41 @@ struct OtgRouteResult {
     uint8_t       lastMinL10, lastMinR10;   // closest side readings on the last leg driven, x10 cm
 };
 
-// Robot stationary on the centre of startCell, facing startDir (headingRef = that direction).
-// moves[0].turn is done on the spot first. The result is kept in a static (too big for the stack).
+// How a route starts and ends. The default = the old behaviour: standing start on the start cell
+// centre, stop on the goal cell centre (then 400 ms settle).
+struct OtgRouteStart {
+    // Rolling start (startDuty > 0): the robot is already moving along the first leg at about this
+    // duty, axle startAlong cm from the start cell centre (- = not there yet). No turn on the spot
+    // (moves[0].turn must be 0, else refused), no side readings before it starts (the walls are
+    // used once fresh readings come in), ramp from startDuty, front sensor read first.
+    float startDuty  = 0.0f;
+    float startAlong = 0.0f;
+    // Roll out (exitDuty > 0): do not stop at the end. The last leg slows to exitDuty (not to a
+    // stop), and once the axle is on the last cell centre the route returns with the motors still
+    // running; the caller takes over at once. Aborted routes stop as always.
+    float exitDuty   = 0.0f;
+    bool  safetyStop = SAFETY_STOP;   // front-wall safety stop (lib/SafetyStop)
+};
+
+// Robot on the centre of startCell, facing startDir (headingRef = that direction), standing unless
+// `how` says rolling. moves[0].turn is done on the spot first (standing start only).
+// The result is kept in a static (too big for the stack).
+// Every early refusal of a ROLLING start stops the motors (the robot must not drive on blind).
 const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t startDir,
-                             const Move moves[], int count, const OtgParams &p);
+                             const Move moves[], int count, const OtgParams &p,
+                             const OtgRouteStart &how = OtgRouteStart());
+
+// Same checks as otgDriveRoute without driving: nullptr = it can be driven on-the-go, else the
+// reason it would be refused. rolling = also needs a straight first move (rolling start).
+const char *otgRouteCheck(const Maze &maze, uint8_t startCell, uint8_t startDir,
+                          const Move moves[], int count, bool rolling);
 
 void otgPrintRouteResult(const OtgRouteResult &r);
+
+// res.reason of a front-wall safety stop (compare the pointer). Then wallAtStop = where the wall
+// was seen (cm from the leg start cell centre), corrAtStop = the reading the map expected there
+// (-1 = no wall in the map), frontAtStop = the reading.
+extern const char *const OTG_REASON_SAFETY;
 
 OtgRouteResult &otgRouteResultBuffer();   // the static result store (OtgLogStore reloads into it)
 

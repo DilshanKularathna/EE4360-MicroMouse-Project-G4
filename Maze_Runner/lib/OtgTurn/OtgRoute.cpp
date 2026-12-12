@@ -22,6 +22,7 @@ struct Leg {
 };
 static Leg legs[OTG_MAX_LEGS];
 static OtgRouteResult res;
+const char *const OTG_REASON_SAFETY = "SAFETY STOP: wall ahead within stopping distance";
 OtgRouteResult &otgRouteResultBuffer() { return res; }
 
 static const int8_t UX[4] = {0, 1, 0, -1};   // North, East, South, West
@@ -35,31 +36,31 @@ static int8_t firstWallAhead(const Maze &m, uint8_t cell, uint8_t dir) {
     return -1;
 }
 
-static const OtgRouteResult &refuse(const char *why) {
+static const OtgRouteResult &refuse(const char *why, bool rolling) {
+    if (rolling) stopMotors();             // a rolling start must not drive on without control
     res.aborted = true;
     res.reason  = why;
     return res;
 }
 
-const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t startDir,
-                                    const Move moves[], int count, const OtgParams &p) {
-    memset(&res, 0, sizeof(res));
-    otgLogReset();
-
+// Fills legs[] from the moves. count: in = moves, out = legs (a last turn on the goal is dropped).
+// nullptr = ok (count may be 0: nothing to drive), else why the route cannot be driven on-the-go.
+static const char *buildLegs(const Maze &maze, uint8_t startCell, uint8_t startDir,
+                             const Move moves[], int &count, bool rolling) {
     while (count > 0 && moves[count - 1].cells == 0) count--;   // a last turn on the goal: not needed
-    if (count <= 0) return res;
-    if (count > OTG_MAX_LEGS) return refuse("route too long");
+    if (count <= 0) return nullptr;
+    if (count > OTG_MAX_LEGS) return "route too long";
+    if (rolling && moves[0].turn != 0) return "rolling start needs a straight first move";
 
-    // ---- legs ----
     uint8_t dir  = (startDir + moves[0].turn + 4) & 3;
     uint8_t cell = startCell;
     float   sx = 0.0f, sy = 0.0f;
     for (int i = 0; i < count; i++) {
         if (i > 0) {
-            if (moves[i].turn != 1 && moves[i].turn != -1) return refuse("U-turn or straight join in the route - use the normal goal run");
+            if (moves[i].turn != 1 && moves[i].turn != -1) return "U-turn or straight join in the route - use the normal goal run";
             dir = (dir + moves[i].turn + 4) & 3;
         }
-        if (moves[i].cells == 0) return refuse("zero-length leg in the route - use the normal goal run");
+        if (moves[i].cells == 0) return "zero-length leg in the route - use the normal goal run";
         Leg &L = legs[i];
         L.dir       = dir;
         L.cells     = moves[i].cells;
@@ -69,14 +70,40 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
         L.turnAfter = (i + 1 < count) ? moves[i + 1].turn : 0;
         L.wallK     = firstWallAhead(maze, cell, dir);
         for (uint8_t c = 0; c < L.cells && cell != MAZE_NO_CELL; c++) cell = maze.neighbour(cell, dir);
-        if (cell == MAZE_NO_CELL) return refuse("route leaves the maze");
+        if (cell == MAZE_NO_CELL) return "route leaves the maze";
         sx += UX[dir] * L.cells * CELL_SIZE_CM;
         sy += UY[dir] * L.cells * CELL_SIZE_CM;
     }
+    return nullptr;
+}
+
+const char *otgRouteCheck(const Maze &maze, uint8_t startCell, uint8_t startDir,
+                          const Move moves[], int count, bool rolling) {
+    if (count <= 0) return "empty route";
+    const char *why = buildLegs(maze, startCell, startDir, moves, count, rolling);
+    if (!why && count <= 0) why = "nothing to drive";
+    return why;
+}
+
+const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t startDir,
+                                    const Move moves[], int count, const OtgParams &p,
+                                    const OtgRouteStart &how) {
+    const bool rolling = how.startDuty > 0.0f;
+    const bool rollOut = how.exitDuty > 0.0f;
+    memset(&res, 0, sizeof(res));
+    otgLogReset();
+
+    // ---- legs ----
+    const char *why = buildLegs(maze, startCell, startDir, moves, count, rolling);
+    if (why) return refuse(why, rolling);
+    if (count <= 0) {                      // nothing to drive
+        if (rolling) stopMotors();
+        return res;
+    }
     res.legs = count;
 
-    // ---- first turn on the spot (robot is stationary) ----
-    if (moves[0].turn != 0) {
+    // ---- first turn on the spot (robot is stationary; never with a rolling start) ----
+    if (!rolling && moves[0].turn != 0) {
         turnBy(moves[0].turn * 90.0f);
         gyroWait(150);
     }
@@ -87,28 +114,41 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
     const float k       = (R - half) / (R + half);
     const float vCruise = max(OTG_V_PER_DUTY * p.cruiseDuty - OTG_V_OFFSET, 1.0f);   // cm/s, speed table
 
-    // side readings to start with
+    // Safety stop floor on legs that end in a turn: the closest front reading a planned turn start
+    // can give (turn start pushed later by the full yaw compensation), minus a margin
+    const float turnFloor = FRONT_CENTER_CM + R - OTG_PIVOT_YAW_COMP_MAX - SAFETY_FLOOR_MARGIN_CM;
+
+    // side readings to start with. Rolling start: none (two blocking reads + 25 ms would be driven
+    // blind); the walls are used once fresh readings have come in.
     float lBuf[3], rBuf[3];
-    float l0 = readUltrasonic(PIN_ULTRA_LEFT_TRIG, PIN_ULTRA_LEFT_ECHO);
-    delay(25);
-    float r0 = readUltrasonic(PIN_ULTRA_RIGHT_TRIG, PIN_ULTRA_RIGHT_ECHO);
+    float l0 = 100.0f, r0 = 100.0f;
+    if (!rolling) {
+        l0 = readUltrasonic(PIN_ULTRA_LEFT_TRIG, PIN_ULTRA_LEFT_ECHO);
+        delay(25);
+        r0 = readUltrasonic(PIN_ULTRA_RIGHT_TRIG, PIN_ULTRA_RIGHT_ECHO);
+    }
     for (uint8_t i = 0; i < 3; i++) { lBuf[i] = l0; rBuf[i] = r0; }
+    // rolling start: the first reading of each side fills its whole buffer, so the wall steering
+    // starts after one reading (~50 / 75 ms), not after the median of three (~125 / 150 ms). A
+    // 1-cell first leg uses the walls only for its first ~9 cm.
+    bool seedL = rolling, seedR = rolling;
     gyroUpdate();
     resetEncoders();
 
     uint8_t li    = 0;          // current leg
     uint8_t phase = RP_CRUISE;
     float   hdg   = 0.0f;       // heading target, deg from yaw0
-    float   x = 0.0f, y = 0.0f; // axle position, cm (start cell centre = 0, 0)
+    // axle position, cm (start cell centre = 0, 0); a rolling start is startAlong along leg 0
+    float   x = UX[legs[0].dir] * how.startAlong, y = UY[legs[0].dir] * how.startAlong;
     float   prevAvg = 0.0f;
     long    pl = 0, pr = 0, turnL0 = 0, turnR0 = 0;
     unsigned long t0 = millis();
     unsigned long lastSample = t0, lastSensor = t0, tTurn = 0, tTurnEnd = 0;
     unsigned long tRamp = t0;
-    float   rampFrom = OTG_START_DUTY, rampMs = OTG_RAMP_MS;
+    float   rampFrom = rolling ? min(how.startDuty, p.cruiseDuty) : OTG_START_DUTY, rampMs = OTG_RAMP_MS;
     unsigned long stallLSince = 0, stallRSince = 0;
     bool    stallL = false, stallR = false;
-    uint8_t sensorTurn = 0;
+    uint8_t sensorTurn = rolling ? 2 : 0;   // next read = (sensorTurn + 1) % 3: rolling = front first
     float   prevWallAt = -100.0f;
     float   dTurnEnd   = 0.0f;
     char    legSrc = 'E';
@@ -121,7 +161,8 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
     float   frontNow = 255.0f;   // latest front reading (logged with every sample)
     float   bias = 0.0f;         // heading correction from the walls (otgWallBias), kept across turns
     unsigned long lastUs = micros();
-    float   vNow = 0.0f;                     // robot speed from the last log sample (cm/s)
+    // robot speed from the last log sample (cm/s); rolling start: from the start duty until then
+    float   vNow = rolling ? max(OTG_V_PER_DUTY * how.startDuty - OTG_V_OFFSET, 0.0f) : 0.0f;
     float   legMinL = 100.0f, legMinR = 100.0f;   // closest side readings on this leg
     float   exitOver = 0.0f;                 // overshoot after the last turn (deg)
     auto side10 = [](float v) -> uint8_t { return (uint8_t)constrain(v * 10.0f, 0.0f, 255.0f); };
@@ -190,6 +231,18 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
                 frontNow = f;
                 bool finalApproach = L.turnAfter == 0 && along > legCm - 8.0f;
                 if (f > 0.5f && f < OTG_FRONT_ABORT_CM && !finalApproach) { res.reason = "wall ahead too close"; break; }
+                if (how.safetyStop) {
+                    // the reading the map expects here: wall on the far side of cell wallK
+                    float expect = (L.wallK >= 0) ? L.wallK * CELL_SIZE_CM + FRONT_CENTER_CM - along : -1.0f;
+                    float floorCm = (L.turnAfter != 0) ? turnFloor : 0.0f;
+                    if (safetyFrontDanger(f, vNow, expect, floorCm)) {
+                        safetyNoteTrip();
+                        res.reason     = OTG_REASON_SAFETY;
+                        res.wallAtStop = along + f;
+                        res.corrAtStop = expect;   // the reading the map expected (-1 = no wall)
+                        break;
+                    }
+                }
                 if (p.frontTrigger && f > 0.5f && f < OTG_ROUTE_FRONT_USE_CM && L.wallK >= 0 &&
                     fabs(yaw - hdg - bias) < 5.0f) {
                     long l2, r2;
@@ -221,9 +274,13 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
                     if (!fixed) prevWallAt = wallAt;
                 }
             } else if (sensorTurn == 1) {
-                otgPushReading(lBuf, readUltrasonic(PIN_ULTRA_LEFT_TRIG, PIN_ULTRA_LEFT_ECHO));
+                float v = readUltrasonic(PIN_ULTRA_LEFT_TRIG, PIN_ULTRA_LEFT_ECHO);
+                if (seedL && v >= 0.0f) { lBuf[0] = lBuf[1] = lBuf[2] = v; seedL = false; }
+                else otgPushReading(lBuf, v);
             } else {
-                otgPushReading(rBuf, readUltrasonic(PIN_ULTRA_RIGHT_TRIG, PIN_ULTRA_RIGHT_ECHO));
+                float v = readUltrasonic(PIN_ULTRA_RIGHT_TRIG, PIN_ULTRA_RIGHT_ECHO);
+                if (seedR && v >= 0.0f) { rBuf[0] = rBuf[1] = rBuf[2] = v; seedR = false; }
+                else otgPushReading(rBuf, v);
             }
             continue;   // the read took time: fresh gyro/encoders first
         }
@@ -238,9 +295,11 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
             float duty = rampFrom + (p.cruiseDuty - rampFrom) * (now - tRamp) / rampMs;
             duty = min(duty, p.cruiseDuty);
             if (L.turnAfter == 0) {   // last leg: slow down and stop on the goal cell centre
+                // (roll out: slow down only to how.exitDuty and return there, motors running)
+                const float endDuty = rollOut ? min(how.exitDuty, p.cruiseDuty) : OTG_END_DUTY;
                 float remaining = legCm - along;
-                float cap = OTG_END_DUTY + (p.cruiseDuty - OTG_END_DUTY) * remaining / p.decelCm;
-                duty = max(min(duty, cap), OTG_END_DUTY);
+                float cap = endDuty + (p.cruiseDuty - endDuty) * remaining / p.decelCm;
+                duty = max(min(duty, cap), endDuty);
                 if (remaining <= 0.3f) { done = true; break; }
             }
 
@@ -348,9 +407,11 @@ const OtgRouteResult &otgDriveRoute(const Maze &maze, uint8_t startCell, uint8_t
         }
     }
 
-    stopMotors();
-    unsigned long s = millis();
-    while (millis() - s < 400) gyroUpdate();
+    if (!(done && rollOut)) {              // roll out: the caller takes over with the motors running
+        stopMotors();
+        unsigned long s = millis();
+        while (millis() - s < 400) gyroUpdate();
+    }
     res.aborted     = !done;
     if (done) res.legsDone = res.legs;
     res.finalAlong  = along;

@@ -15,6 +15,8 @@
 #include "MazePrint.h"
 #include <EEPROM.h>
 #include "OtgRoute.h"
+#include "MissionInternal.h"
+#include "MissionFlow.h"
 
 #ifndef MISSION_MAP_SPEED
 #define MISSION_MAP_SPEED SPEED_MAP   // mapping speed row (config.h)
@@ -116,7 +118,7 @@ static const LineTuning *quickTuningInit() {
                    QUICK_END_SLOW_CM, QUICK_END_SLOW_DUTY,
                    known ? QUICK_LINE_BASE_DUTY : LINE_BASE_DUTY, QUICK_LINE_CORNER_DUTY, QUICK_LINE_SLOW_ERROR,
                    known ? len : 0.0f, QUICK_LINE_BRAKE_CM, QUICK_LINE_BRAKE_DUTY,
-                   quickEndStart, quickEndTick};
+                   quickEndStart, quickEndTick, false};
     if (known) { Serial.print(F("Saved line length ")); Serial.print(len, 1);
                  Serial.print(F(" cm -> base duty ")); Serial.print(QUICK_LINE_BASE_DUTY, 0);
                  Serial.print(F(", ")); Serial.print(QUICK_LINE_BRAKE_DUTY, 0);
@@ -598,15 +600,40 @@ static float lineApproachCm() {
     return max(0.0f, cm - LINE_APPROACH_MARGIN_CM);
 }
 
-// Saved 9x9 map usable for a fast run? (leaves it loaded)
-static bool mainMapReady() {
+// ---- The saved 9x9 map, kept in RAM for the fast runs ----
+// Read from the EEPROM and planned ONCE, before the first hand signal (mainMapLoad). The 4x4 part of
+// a fast run overwrites mazeMap / mazeRoute / mazeStart, so before each 9x9 part mainMapUse() copies
+// the map back from RAM: no EEPROM read in the run (mazeLoad waits for the run log to drain, up to
+// 2 s) and no second route planning. The on-the-go 9x9 drives mainRoute; goalRun() plans its own.
+#define MAIN_ROUTE_MAX (OTG_MAX_TURNS + 1)   // longest route on-the-go can drive (+ a last turn on the goal)
+static Maze mainMap;
+static Move mainRoute[MAIN_ROUTE_MAX];
+static int  mainRouteN = -1;                 // moves planned; > MAIN_ROUTE_MAX = too long for on-the-go
+
+bool mainMapLoad() {
     mainMazeOptions();
-    if (mazeLoad(mazeMap, MAZE_SLOT_MAIN) && mazeMap.goal() != MAZE_NO_CELL && mazeMap.size() == 9 &&
-        planGoalRoute() >= 0) return true;
-    Serial.println(F("No saved 9x9 map with a route to the white cell: do the mapping run first."));
-    elog.println(F("FAST RUN: no saved 9x9 map"));
-    return false;
+    int n = -1;
+    if (mazeLoad(mazeMap, MAZE_SLOT_MAIN) && mazeMap.goal() != MAZE_NO_CELL && mazeMap.size() == 9)
+        n = planGoalRoute();
+    if (n < 0) {
+        Serial.println(F("No saved 9x9 map with a route to the white cell: do the mapping run first."));
+        elog.println(F("FAST RUN: no saved 9x9 map"));
+        return false;
+    }
+    mainMap    = mazeMap;
+    mainRouteN = n;
+    memcpy(mainRoute, mazeRoute, min(n, (int)MAIN_ROUTE_MAX) * sizeof(Move));
+    return true;
 }
+
+void mainMapUse() {
+    mainMazeOptions();
+    mazeMap = mainMap;
+}
+
+const Move *mainRouteMoves() { return mainRoute; }
+int         mainRouteCount() { return mainRouteN; }
+bool        mainRouteFitsOtg() { return mainRouteN >= 0 && mainRouteN <= (int)MAIN_ROUTE_MAX; }
 
 // ---- Fast run, 4x4 part (change here or with a build flag) ----
 //   MISSION_OTG_4X4          1 = in the on-the-go settings the 4x4 is also driven with on-the-go
@@ -624,24 +651,35 @@ static bool mainMapReady() {
 #define MISSION_START_CENTRE 0
 #endif
 
+SmallRouteNote smallRouteNote;
+
 // Drives mazeRoute (n moves) from the start cell with on-the-go turns. mazeCell, mazeHeading and
 // headingRef are left as at the end of the route, so a turn after it goes the right way.
 // refused = the route cannot be driven on-the-go; the robot has not moved.
-static bool otgSmallRoute(int n, uint8_t profile, bool &refused) {
+// rollOutDuty > 0: the route does not stop on the exit cell centre, it returns there with the motors
+// running at that duty (continuous fast run). Nothing is printed or logged then (it would stall the
+// hand-over): the result goes into smallRouteNote for the report after the run.
+static bool otgSmallRoute(int n, uint8_t profile, bool &refused, float rollOutDuty = 0.0f) {
     OtgParams p = otgProfileParams(profile);
     otgPrintParams(p);
-    const OtgRouteResult &r = otgDriveRoute(mazeMap, mazeStart, DIR_NORTH, mazeRoute, n, p);
-    stopMotors();
+    OtgRouteStart how;
+    how.exitDuty = rollOutDuty;
+    const OtgRouteResult &r = otgDriveRoute(mazeMap, mazeStart, DIR_NORTH, mazeRoute, n, p, how);
+    const bool rolling = rollOutDuty > 0.0f && !r.aborted;
+    if (!rolling) stopMotors();
     refused = r.aborted && r.legs == 0;
     if (refused) {
         Serial.print(F("4x4 on-the-go refused: ")); Serial.println(r.reason);
         return false;
     }
-    otgPrintRouteResult(r);
-    elog.print(F("OTG")); elog.print(p.profile);
-    elog.print(F(" 4x4 ")); elog.print(r.aborted ? F("ABORTED: ") : F("ok"));
-    if (r.aborted && r.reason) elog.print(r.reason);
-    elog.print(F(", legs ")); elog.print(r.legsDone); elog.print('/'); elog.println(r.legs);
+    smallRouteNote = {rolling, r.legsDone, r.legs, r.totalMs};
+    if (!rolling) {
+        otgPrintRouteResult(r);
+        elog.print(F("OTG")); elog.print(p.profile);
+        elog.print(F(" 4x4 ")); elog.print(r.aborted ? F("ABORTED: ") : F("ok"));
+        if (r.aborted && r.reason) elog.print(r.reason);
+        elog.print(F(", legs ")); elog.print(r.legsDone); elog.print('/'); elog.println(r.legs);
+    }
     if (r.aborted) return false;
 
     while (n > 0 && mazeRoute[n - 1].cells == 0) n--;       // as otgDriveRoute does
@@ -651,16 +689,23 @@ static bool otgSmallRoute(int n, uint8_t profile, bool &refused) {
     }
     headingRef += r.finalBias;             // the heading the robot really held along the corridor
     mazeCell    = mazeMap.goal();
-    float f, l, rr;
-    senseMedian(f, l, rr);
-    if (f < FRONT_WALL_CM) alignToFrontWall();
+    if (!rolling) {                        // rolling: the exit is straight ahead, no wall to square on
+        float f, l, rr;
+        senseMedian(f, l, rr);
+        if (f < FRONT_WALL_CM) alignToFrontWall();
+    }
     return true;
 }
 
 // 4x4 part of the fast run: robot in the cell it started the mapping run from, SAME facing
 // (that facing is "North" of the 4x4 map). Drives the known route to the exit cell and faces the
 // exit. otgProfile 0 = stop-and-turn, 70 / 80 = on-the-go turns. true = there, facing the line.
-static bool smallMazeFast(uint8_t otgProfile) {
+// rollOutDuty > 0 (continuous fast run): if the route reaches the exit cell already heading out of
+// the exit, it does not stop there: returns true with the motors running at that duty and
+// *rolledOut = true. Otherwise (exit to the side, stop-and-turn fallback) as before, stopped.
+bool smallMazeFast(uint8_t otgProfile, float rollOutDuty, bool *rolledOut) {
+    if (rolledOut) *rolledOut = false;
+    smallRouteNote.valid = false;
     uint8_t exitDir;
     if (!mazeLoad(mazeMap, MAZE_SLOT_SMALL) || mazeMap.goal() == MAZE_NO_CELL || !loadExitDir(exitDir)) {
         Serial.println(F("No saved 4x4 map with its exit: do the mapping run (DIP all off) first."));
@@ -688,9 +733,23 @@ static bool smallMazeFast(uint8_t otgProfile) {
 
     bool ok      = false;
     bool stopGo  = true;                   // drive it stop-and-turn
+    bool rollOut = false;
     if (MISSION_OTG_4X4 && otgProfile) {
+        if (rollOutDuty > 0.0f) {          // exit straight ahead at the end of the route?
+            int m = n;
+            while (m > 0 && mazeRoute[m - 1].cells == 0) m--;
+            uint8_t h = DIR_NORTH;
+            for (int i = 0; i < m; i++) h = (h + mazeRoute[i].turn + 4) & 3;
+            rollOut = m > 0 && h == exitDir;
+            Serial.println(rollOut ? F("4x4 exit straight ahead: rolls on into the line search")
+                                   : F("4x4 exit not straight ahead: stops and turns to it"));
+        }
         uint8_t profile = MISSION_OTG_4X4_PROFILE ? MISSION_OTG_4X4_PROFILE : otgProfile;
-        ok = otgSmallRoute(n, profile, stopGo);   // stopGo = refused
+        ok = otgSmallRoute(n, profile, stopGo, rollOut ? rollOutDuty : 0.0f);   // stopGo = refused
+    }
+    if (rollOut && !stopGo && ok) {        // still moving, heading out of the exit: hand over at once
+        if (rolledOut) *rolledOut = true;
+        return true;
     }
     if (stopGo) {
         useSpeed(MISSION_GOAL_SPEED);
@@ -712,26 +771,40 @@ static bool smallMazeFast(uint8_t otgProfile) {
 // 9x9 part with ON-THE-GO turns (lib/OtgTurn, the previous team's fast version: pivots on the
 // inner wheel without stopping). profile = 70 (OtgTurnConfig70.h, cruise duty 70) or 80
 // (OtgTurnConfig80.h, cruise duty 80), picked at run time.
-// Robot centred on the end special cell facing North (missionLine did that). Same route as goalRun.
+// Robot centred on the end special cell facing North (missionLine did that). Same route as goalRun,
+// planned once before the runs (mainMapLoad); the map in mazeMap (mainMapUse).
 // The OTG EEPROM log (same area as the run log) is NOT written: the run log keeps working.
-static void otgFastMaze(uint8_t profile) {
-    int n = planGoalRoute();
-    if (n < 0) return;
+// Parameters printed once before the runs (fastRuns), not here.
+void otgFastMaze(uint8_t profile) {
+    if (!mainRouteFitsOtg()) {
+        Serial.println(F("9x9 route too long for on-the-go turns"));
+        elog.println(F("OTG 9x9 refused: route too long"));
+        return;
+    }
     mazeCell    = mazeStart;
     mazeHeading = DIR_NORTH;
     mazeAbort   = false;
     headingRef  = 0.0f;
     OtgParams p = otgProfileParams(profile);
-    otgPrintParams(p);
     unsigned long t0 = millis();
-    const OtgRouteResult &r = otgDriveRoute(mazeMap, mazeStart, DIR_NORTH, mazeRoute, n, p);
+    const OtgRouteResult &r = otgDriveRoute(mazeMap, mazeStart, DIR_NORTH, mainRoute, mainRouteN, p);
     stopMotors();
+    otgMazeReport(r, p.profile, millis() - t0);
+}
+
+// Serial result + run log lines of a 9x9 on-the-go route (after the robot has stopped)
+void otgMazeReport(const OtgRouteResult &r, uint8_t profile, unsigned long ms) {
     otgPrintRouteResult(r);
-    elog.print(F("OTG")); elog.print(p.profile);
+    elog.print(F("OTG")); elog.print(profile);
     elog.print(F(" 9x9 ")); elog.print(r.aborted ? F("ABORTED: ") : F("AT THE GOAL"));
     if (r.aborted && r.reason) elog.print(r.reason);
     elog.print(F(", legs ")); elog.print(r.legsDone); elog.print('/'); elog.print(r.legs);
-    elog.print(F(", ")); elog.print((millis() - t0) / 1000.0f, 1); elog.println('s');
+    elog.print(F(", ")); elog.print(ms / 1000.0f, 1); elog.println('s');
+    if (r.aborted && r.reason == OTG_REASON_SAFETY) {   // what the sensor and the map said
+        elog.print(F("safety: front ")); elog.print(r.frontAtStop, 1);
+        elog.print(F(" expected ")); elog.print(r.corrAtStop, 1);
+        elog.print(F(" along ")); elog.println(r.finalAlong, 1);
+    }
     // One short line per turn, for tuning without the cable: o = overshoot (deg), L/R = side
     // readings at the turn record, m = closest left/right wall on the leg after it (cm)
     for (uint8_t i = 0; i < r.turns; i++) {
@@ -753,8 +826,9 @@ static void otgFastMaze(uint8_t profile) {
 //                    (9x9, and the 4x4 part too: MISSION_OTG_4X4)
 //   sideTurns      : false = no 90-turn sideways centring on the end special cell
 __attribute__((noreturn)) static void fastRuns(bool from4x4, uint8_t otgProfile = 0, bool sideTurns = true) {
-    if (!mainMapReady()) while (true) {}
+    if (!mainMapLoad()) while (true) {}    // 9x9 map + route, once (RAM copy for every run)
     printMaze(mazeMap, Serial);
+    if (otgProfile) otgPrintParams(otgProfileParams(otgProfile));
     Serial.print(F("9x9: "));
     if (otgProfile) { Serial.print(F("on-the-go turns, profile ")); Serial.print(otgProfile); }
     else            Serial.print(F("stop-and-turn"));
@@ -770,7 +844,7 @@ __attribute__((noreturn)) static void fastRuns(bool from4x4, uint8_t otgProfile 
         if (!sideTurns) elog.println(F("end cell turn centring off"));
         if (from4x4 && !smallMazeFast(otgProfile)) { Serial.println(F("=== FAST RUN STOPPED in the 4x4 ===")); continue; }
         if (missionLine(false, sideTurns) != LINE_DONE_END) { Serial.println(F("=== FAST RUN STOPPED on the line ===")); continue; }
-        if (!mainMapReady()) continue;
+        mainMapUse();                      // 9x9 map back from RAM (the 4x4 part used mazeMap)
         if (otgProfile) otgFastMaze(otgProfile); else goalRun(true);
         stopMotors();
         Serial.print(F("Fast run total (line + maze): ")); Serial.print((millis() - start) / 1000.0f, 1);
@@ -786,8 +860,9 @@ __attribute__((noreturn)) static void fastRuns(bool from4x4, uint8_t otgProfile 
 // The first quick run has nothing saved: it searches slowly, and saves the line distance and the
 // line length after the 9x9 part; the next quick runs use them.
 __attribute__((noreturn)) static void fastRunsQuick(uint8_t otgProfile) {
-    if (!mainMapReady()) while (true) {}
+    if (!mainMapLoad()) while (true) {}    // 9x9 map + route, once (RAM copy for every run)
     printMaze(mazeMap, Serial);
+    if (otgProfile) otgPrintParams(otgProfileParams(otgProfile));
     Serial.print(F("QUICK 9x9: "));
     if (otgProfile) { Serial.print(F("on-the-go turns, profile ")); Serial.println(otgProfile); }
     else            Serial.println(F("stop-and-turn"));
@@ -807,7 +882,7 @@ __attribute__((noreturn)) static void fastRunsQuick(uint8_t otgProfile) {
         float lineCm = (fastCm <= 0.0f) ? lineSearchFoundCm() : -1.0f;
         if (lr != LINE_DONE_END) { saveLineDist(lineCm); Serial.println(F("=== FAST RUN STOPPED on the line ===")); continue; }
         float lineLenRun = lineFollowedCm();   // distance followed on the line, this run
-        if (!mainMapReady()) continue;
+        mainMapUse();                          // 9x9 map back from RAM (the 4x4 part used mazeMap)
         if (otgProfile) otgFastMaze(otgProfile); else goalRun(true);
         stopMotors();
         saveLineDist(lineCm);                  // after the 9x9: the EEPROM writes do not hold up the run
@@ -826,6 +901,7 @@ enum : uint8_t {
     RUN_FAST_OTG80    = 6,    // SW2+SW3
     RUN_FAST_OTG70_NC = 8,    // SW4
     RUN_FAST_QUICK70  = 9,    // SW1+SW4
+    RUN_FAST_FLOW70   = 10,   // SW2+SW4: continuous, no stop at the special cells (MissionFlow)
     RUN_ERASE_ALL     = 15    // all on
 };
 
@@ -837,6 +913,7 @@ static const __FlashStringHelper *runName(uint8_t mode) {
     case RUN_FAST_OTG80:    return F("FAST RUN, 9x9 on-the-go 80");
     case RUN_FAST_OTG70_NC: return F("FAST RUN, 9x9 on-the-go 70, no end cell turn centring");
     case RUN_FAST_QUICK70:  return F("QUICK FAST RUN, quick special cells, 9x9 on-the-go 70");
+    case RUN_FAST_FLOW70:   return F("FLOW FAST RUN, no stop at the special cells, on-the-go 70");
     case RUN_ERASE_ALL:     return F("ERASE EEPROM (maps, run log, calibration, saved distances)");
     default:                return F("not used - robot stays still");
     }
@@ -872,11 +949,13 @@ void missionRunMain() {
 
     if (mode == RUN_ERASE_ALL) { eraseWholeEeprom(); return; }   // before elogEnable: nothing else writes
     bool used = mode == RUN_MAPPING || mode == RUN_FAST_STOP || mode == RUN_FAST_OTG70 ||
-                mode == RUN_FAST_OTG80 || mode == RUN_FAST_OTG70_NC || mode == RUN_FAST_QUICK70;
+                mode == RUN_FAST_OTG80 || mode == RUN_FAST_OTG70_NC || mode == RUN_FAST_QUICK70 ||
+                mode == RUN_FAST_FLOW70;
     if (!used) {
         Serial.println(F("Settings: SW1 = mapping, SW2 = fast stop-and-turn, SW1+SW3 = fast OTG 70,"));
         Serial.println(F("SW2+SW3 = fast OTG 80, SW4 = fast OTG 70 no end cell centring,"));
-        Serial.println(F("SW1+SW4 = quick fast OTG 70, all on = erase EEPROM."));
+        Serial.println(F("SW1+SW4 = quick fast OTG 70, SW2+SW4 = flow fast OTG 70 (no stop at the special cells),"));
+        Serial.println(F("all on = erase EEPROM."));
         Serial.println(F("Set one and press reset."));
         return;
     }
@@ -908,6 +987,7 @@ void missionRunMain() {
     case RUN_FAST_OTG80:    fastRuns(true, 80);        // same, 9x9 on-the-go, profile 80
     case RUN_FAST_OTG70_NC: fastRuns(true, 70, false); // as OTG 70, no 90-turn centring on the end cell
     case RUN_FAST_QUICK70:  fastRunsQuick(70);         // quick special cells (config.h QUICK_*), 9x9 OTG 70
+    case RUN_FAST_FLOW70:   fastRunsFlow(70);          // continuous: no stop at the special cells (MissionFlow.h)
     default: return;
     }
 }
@@ -952,9 +1032,8 @@ void missionLineMain() {
             elog.println(F("FAST RUN: no saved 9x9 map"));
             return;
         }
-        Serial.println(F("FAST RUN: saved map and shortest route:"));
+        Serial.println(F("FAST RUN: saved map (goalRun plans and prints the route each run):"));
         printMaze(mazeMap, Serial);
-        planGoalRoute();
         while (true) {
             Serial.println(F("Place the robot on the start special cell facing the line, then hand signal."));
             waitForHandSignal();

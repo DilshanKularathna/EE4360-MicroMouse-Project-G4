@@ -83,7 +83,8 @@ bool        markerBands(float &blackStartCm, float &white2StartCm);
 // those two edges were not seen by both outer sensors.
 void skewReset();
 void skewUpdate(float travelledCm);
-bool skewMeasure(float &deg, uint8_t &edges);
+bool skewMeasure(float &deg, uint8_t &edges, bool print = true);   // print false: no Serial output
+                                                                   // (robot still moving)
 
 // ---- Full line mode ----
 // finishMarker = true: if the marker is only STARTED, first drive straight until it is FOUND
@@ -115,9 +116,13 @@ struct LineTuning {
     float brakeDuty;      //    and the end of the line is reached slowly
     void (*endStart)();   // called once when the end special cell drive starts (nullptr = none)
     void (*endTick)();    // called every step of the end special cell drive (nullptr = none)
+    bool  handover;       // true: return LINE_DONE_END the moment the end special cell is FOUND, with
+                          // the motors still running at endDuty (no roll to the centre, no stop, no
+                          // print); the caller takes over at once (continuous fast run, MissionFlow)
 };
 // fastCm > 0: the first fastCm of the line search at tune.approachDuty (ramped), the rest at
-// tune.searchDuty; the line check runs the whole time.
+// tune.searchDuty; the line check runs the whole time. The robot may already be moving when it is
+// called (continuous fast run): the search simply carries on straight.
 LineModeResult runLineModeQuick(float fastCm, const LineTuning &tune);
 // Where the last quick line search first saw the line, in cm from where the search started
 // (-1 = not found), and the distance followed on the line when its end was seen (-1 = no such run).
