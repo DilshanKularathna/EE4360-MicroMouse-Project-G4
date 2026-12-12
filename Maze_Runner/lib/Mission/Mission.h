@@ -88,6 +88,9 @@ void missionLineMain();
 //   SW1+SW3       the SW2 fast run, 9x9 with on-the-go turns, profile 70 (OtgTurnConfig70.h)
 //   SW2+SW3       the SW2 fast run, 9x9 with on-the-go turns, profile 80 (OtgTurnConfig80.h)
 //   SW4           as SW1+SW3 (70), but no 90-turn sideways centring on the end special cell
+//   SW1+SW4       QUICK fast run: on-the-go 70 + quick special cells (config.h QUICK_*)
+//   SW2+SW4       FLOW fast run: on-the-go 70, no stop at the 4x4 exit (when straight ahead) and on
+//                 the end special cell, front-wall safety stop (MissionFlow.h, lib/SafetyStop)
 //   all on        erase the WHOLE EEPROM: both maps, run logs, IR calibration, saved line data
 //   anything else (all off included): nothing, the robot stays still.
 void missionRunMain();
