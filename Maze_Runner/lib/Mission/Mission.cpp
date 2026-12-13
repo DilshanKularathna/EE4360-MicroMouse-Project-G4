@@ -805,8 +805,22 @@ void otgMazeReport(const OtgRouteResult &r, uint8_t profile, unsigned long ms) {
         elog.print(F(" expected ")); elog.print(r.corrAtStop, 1);
         elog.print(F(" along ")); elog.println(r.finalAlong, 1);
     }
-    // One short line per turn, for tuning without the cable: o = overshoot (deg), L/R = side
-    // readings at the turn record, m = closest left/right wall on the leg after it (cm)
+    // How the run ended (heading lost / turn timeout / stall aborts: where and how far off)
+    if (r.aborted) {
+        elog.print(F("end: yawErr ")); elog.print(r.finalYawErr, 1);
+        elog.print(F(" front "));      elog.print(r.frontAtStop, 1);
+        elog.print(F(" along "));      elog.print(r.finalAlong, 1);
+        elog.print('/');               elog.print(r.finalLegCm, 1);
+        elog.print(F(" bias "));       elog.print(r.finalBias, 1);
+        elog.print(F(" lastLegMin ")); elog.print(r.lastMinL10 / 10.0f, 1);
+        elog.print('/');               elog.println(r.lastMinR10 / 10.0f, 1);
+    }
+    // One line per turn, for tuning without the cable:
+    //   o = overshoot after the turn (deg), L/R = side readings at the turn start,
+    //   m = closest left/right wall on the leg BEFORE the turn (cm),
+    //   v = speed at the turn start (cm/s), p = where it started (cm from the leg start cell centre),
+    //   y = heading error at the turn start (deg), l = sideways offset (cm, + = right),
+    //   b = wall heading bias (deg), ms = turn time, c = front-wall correction ('F') or encoders only ('E')
     for (uint8_t i = 0; i < r.turns; i++) {
         const OtgTurnRecord &t = r.turn[i];
         elog.print('t'); elog.print(i + 1); elog.print(t.dir > 0 ? 'R' : 'L');
@@ -814,7 +828,15 @@ void otgMazeReport(const OtgRouteResult &r, uint8_t profile, unsigned long ms) {
         elog.print(F(" L")); elog.print(t.sideL, 1);
         elog.print(F(" R")); elog.print(t.sideR, 1);
         elog.print(F(" m")); elog.print(t.minL10 / 10.0f, 1);
-        elog.print('/');     elog.println(t.minR10 / 10.0f, 1);
+        elog.print('/');     elog.print(t.minR10 / 10.0f, 1);
+        elog.print(F(" v")); elog.print(t.vPivot);
+        elog.print(F(" p")); elog.print(t.pivotAlong, 1);
+        elog.print(F(" y")); elog.print(t.yawAtPivot, 1);
+        elog.print(F(" l")); elog.print(t.lat10 / 10.0f, 1);
+        elog.print(F(" b")); elog.print(t.bias10 / 10.0f, 1);
+        elog.print(F(" ms")); elog.print(t.turnMs);
+        elog.print(' ');     elog.print(t.src);
+        elog.println(t.corrCm, 1);
     }
 }
 
@@ -902,6 +924,7 @@ enum : uint8_t {
     RUN_FAST_OTG70_NC = 8,    // SW4
     RUN_FAST_QUICK70  = 9,    // SW1+SW4
     RUN_FAST_FLOW70   = 10,   // SW2+SW4: continuous, no stop at the special cells (MissionFlow)
+    RUN_FAST_FLOW3    = 3,    // SW1+SW2: as 10, on-the-go 80 (config.h FAST3_OTG_PROFILE)
     RUN_ERASE_ALL     = 15    // all on
 };
 
@@ -914,6 +937,7 @@ static const __FlashStringHelper *runName(uint8_t mode) {
     case RUN_FAST_OTG70_NC: return F("FAST RUN, 9x9 on-the-go 70, no end cell turn centring");
     case RUN_FAST_QUICK70:  return F("QUICK FAST RUN, quick special cells, 9x9 on-the-go 70");
     case RUN_FAST_FLOW70:   return F("FLOW FAST RUN, no stop at the special cells, on-the-go 70");
+    case RUN_FAST_FLOW3:    return F("FAST3 FLOW RUN, no stop at the special cells, on-the-go 80");
     case RUN_ERASE_ALL:     return F("ERASE EEPROM (maps, run log, calibration, saved distances)");
     default:                return F("not used - robot stays still");
     }
@@ -950,7 +974,7 @@ void missionRunMain() {
     if (mode == RUN_ERASE_ALL) { eraseWholeEeprom(); return; }   // before elogEnable: nothing else writes
     bool used = mode == RUN_MAPPING || mode == RUN_FAST_STOP || mode == RUN_FAST_OTG70 ||
                 mode == RUN_FAST_OTG80 || mode == RUN_FAST_OTG70_NC || mode == RUN_FAST_QUICK70 ||
-                mode == RUN_FAST_FLOW70;
+                mode == RUN_FAST_FLOW70 || mode == RUN_FAST_FLOW3;
     if (!used) {
         Serial.println(F("Settings: SW1 = mapping, SW2 = fast stop-and-turn, SW1+SW3 = fast OTG 70,"));
         Serial.println(F("SW2+SW3 = fast OTG 80, SW4 = fast OTG 70 no end cell centring,"));
@@ -987,7 +1011,8 @@ void missionRunMain() {
     case RUN_FAST_OTG80:    fastRuns(true, 80);        // same, 9x9 on-the-go, profile 80
     case RUN_FAST_OTG70_NC: fastRuns(true, 70, false); // as OTG 70, no 90-turn centring on the end cell
     case RUN_FAST_QUICK70:  fastRunsQuick(70);         // quick special cells (config.h QUICK_*), 9x9 OTG 70
-    case RUN_FAST_FLOW70:   fastRunsFlow(70);          // continuous: no stop at the special cells (MissionFlow.h)
+    case RUN_FAST_FLOW70:   fastRunsFlow(70, FLOW_LINE_BASE_DUTY);   // continuous: no stop at the special cells (MissionFlow.h)
+    case RUN_FAST_FLOW3:    fastRunsFlow(FAST3_OTG_PROFILE, FLOW_LINE_BASE_DUTY);   // FAST3: as 10, faster maze
     default: return;
     }
 }

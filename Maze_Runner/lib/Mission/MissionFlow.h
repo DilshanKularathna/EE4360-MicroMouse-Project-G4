@@ -25,6 +25,7 @@
 //   -DFLOW_ROLL_4X4=0   stop on the 4x4 exit cell (as setting 5)
 //   -DFLOW_ROLL_9X9=0   stop and centre on the end special cell (as setting 5)
 // After each run: time of each part, the hand-over measurements, the line phase times.
-__attribute__((noreturn)) void fastRunsFlow(uint8_t otgProfile);
+// lineBaseDuty: line following duty (FLOW_LINE_BASE_DUTY for DIP 10 and DIP 3).
+__attribute__((noreturn)) void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty);
 
 #endif // MISSION_FLOW_H

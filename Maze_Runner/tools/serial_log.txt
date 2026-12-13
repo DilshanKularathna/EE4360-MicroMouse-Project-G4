@@ -33276,3 +33276,57 @@ FVV=== SAVED LOG (last run, from EEPROM) ===
 
 (96 of 3453 bytes used)
 === END SAVED LOG ===
+===== EEPROM dump 2026-12-12 12:52:34 =====
+$1V?	?#R?g)aS?RiS+BB=@mQR??|=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 10
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 70, end cell hand-over on, 4x4 roll-out on
+[5] OTG70 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/6
+[5] FAST RUN: 4x4 route stopped
+
+(307 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-12 12:54:19 =====
+=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 10
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 70, end cell hand-over on, 4x4 roll-out on
+[5] OTG70 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/6
+[5] FAST RUN: 4x4 route stopped
+
+(307 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-13 10:28:06 =====
+$?V?2???HC)?BBBR??FCR??F?V=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/6
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-13 10:42:36 =====
+$1V?	?c?uR?###c?kSB??	?@?f|?=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+
+(202 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-13 11:21:17 =====
+A?-\??@KRD)C)G)GBRR?B?RH?;?R??=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 9
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] QUICK FAST RUN from the 4x4 start
+[3] 9x9 on-the-go, profile 70
+[5] OTG70 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/6
+[5] FAST RUN: 4x4 route stopped
+
+(308 of 3453 bytes used)
+=== END SAVED LOG ===
