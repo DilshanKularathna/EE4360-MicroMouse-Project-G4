@@ -389,6 +389,11 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
                                          // wall steering; 1 = as the std centring (with QUICK_SIDE_OK_CM)
 #define QUICK_FINAL_WAIT_MS      50      // gyro wait at the end of the centring (std 100)
 
+// --- Continuous runs: mission_run DIP 10 (SW2+SW4) and DIP 3 (SW1+SW2) only. Nothing else uses these.
+#define FLOW_LINE_BASE_DUTY      70.0f   // line following duty with the line centred, both continuous runs
+                                         // (std LINE_BASE_DUTY 60; 70 ran fine in DIP 3 on 2026-12-12)
+#define FAST3_OTG_PROFILE        80      // DIP 3: on-the-go profile for the 4x4 and the 9x9 (DIP 10: 70)
+
 
 // ======================================================================================
 // 10. DIRECTIONS (currentHeading in MotorDriver)

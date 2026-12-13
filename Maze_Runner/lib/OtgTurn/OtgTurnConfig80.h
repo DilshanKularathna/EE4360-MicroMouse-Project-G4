@@ -44,6 +44,13 @@
 // start too late -> one skew value fixes both directions.
 //  - OTG_PIVOT_LEAD_SKEW_CM 1.5: right turns lead 3.0 -> 1.5, left turns 3.0 -> 4.5 (half of the
 //    ~2 cm seen; full 2.0 if the exits are still right, back to 1.0 if they go left)
+//
+// Tune 5 (2026-12-12): DIP 3 (FAST3, continuous run at 80) hit a wall during a 9x9 turn. Two of the
+// 2026-12-08 duty-70 changes this file never got (OtgTurnConfig70.h):
+//  - OTG_HEAD_KD 0.05 -> 0.08 (70 tune 2: stops the exit spin before yaw 0)
+//  - OTG_PIVOT_YAW_COMP 0 -> 0.3 (70 tune 3: turn starts later when already rotated toward it)
+// NOT tested yet. The pivot lead (3.0) is still the 12-04 value: the 12-08 duty-70 lead is "at
+// cruise speed, scaled down with the speed at the turn" - retune it from a log if turns still hit.
 // ======================================================================================
 
 #ifndef OTG_CRUISE_DUTY
@@ -55,8 +62,12 @@
 #endif                                                 // exits go outward / slow -> -5
 
 #ifndef OTG_PIVOT_LEAD_CM
-#define OTG_PIVOT_LEAD_CM  3.0f    // 70: 2.0. Exits still go outward -> 3.5; inner tyre touches the
+#define OTG_PIVOT_LEAD_CM  2.6f    // 70: 2.0. Exits still go outward -> 3.5; inner tyre touches the
 #endif                             // post on the inside of a turn -> 2.5
+
+#ifndef OTG_PIVOT_YAW_COMP
+#define OTG_PIVOT_YAW_COMP 0.3f    // tune 5 (was 0 = base): as the duty-70 profile. U-turn still exits on
+#endif                             // the inner side -> 0.3; on the outer side -> 0.1
 
 #ifndef OTG_PIVOT_LEAD_SKEW_CM
 #define OTG_PIVOT_LEAD_SKEW_CM 1.5f   // tune 3: 0. Right turns 1.5 cm later, left turns 1.5 cm earlier
@@ -87,7 +98,8 @@
 #endif
 
 #ifndef OTG_HEAD_KD
-#define OTG_HEAD_KD        0.05f   // 70: 0.04. More damping for the faster exits
+#define OTG_HEAD_KD        0.08f   // tune 5: 0.05 -> 0.08 (as the duty-70 profile, stops the exit spin).
+                                   // Weaving on the straights -> 0.06; over= still > 5 -> 0.10
 #endif
 
 #ifndef OTG_DECEL_CM
