@@ -58,11 +58,11 @@
 #endif
 
 #ifndef OTG_OUTER_DUTY
-#define OTG_OUTER_DUTY     (OTG_CRUISE_DUTY - 10.0f)   // tune 2: = cruise (80). Turns still hit -> -15;
+#define OTG_OUTER_DUTY     (OTG_CRUISE_DUTY - 15.0f)   // tune 2: = cruise (80). Turns still hit -> -15;
 #endif                                                 // exits go outward / slow -> -5
 
 #ifndef OTG_PIVOT_LEAD_CM
-#define OTG_PIVOT_LEAD_CM  2.6f    // 70: 2.0. Exits still go outward -> 3.5; inner tyre touches the
+#define OTG_PIVOT_LEAD_CM  3.5f    // 70: 2.0. Exits still go outward -> 3.5; inner tyre touches the
 #endif                             // post on the inside of a turn -> 2.5
 
 #ifndef OTG_PIVOT_YAW_COMP
@@ -70,7 +70,7 @@
 #endif                             // the inner side -> 0.3; on the outer side -> 0.1
 
 #ifndef OTG_PIVOT_LEAD_SKEW_CM
-#define OTG_PIVOT_LEAD_SKEW_CM 1.5f   // tune 3: 0. Right turns 1.5 cm later, left turns 1.5 cm earlier
+#define OTG_PIVOT_LEAD_SKEW_CM 0.5f   // tune 3: 0. Right turns 1.5 cm later, left turns 1.5 cm earlier
 #endif
 
 #ifndef OTG_END_LEAD_S

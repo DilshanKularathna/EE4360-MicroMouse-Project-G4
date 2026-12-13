@@ -49,7 +49,7 @@ float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 #define TUNE_CELLS 1
 #endif
 // Tuning row for stages 1-4: 0 = SPEED_EXPLORE (one move per cell, as tuned),
-// 1 = SPEED_FAST (all TUNE_CELLS in one move, as in the goal run).
+// 1 = SPEED_FAST3 (all TUNE_CELLS in one move, as in the goal run).
 #ifndef TUNE_SPEED
 #define TUNE_SPEED 0
 #endif
@@ -87,7 +87,7 @@ float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 #endif
 // Straight-move tuning row (config.h) used in the goal run. Mapping always uses SPEED_EXPLORE.
 #ifndef GOAL_RUN_SPEED
-#define GOAL_RUN_SPEED SPEED_FAST
+#define GOAL_RUN_SPEED SPEED_FAST3
 #endif
 
 // 1 = at dead ends (and at the start): turn, back gently into the wall to square up,

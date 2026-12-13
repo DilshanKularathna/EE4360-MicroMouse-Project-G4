@@ -5,7 +5,8 @@
 
 // ======================================================================================
 // ROBOT CONFIGURATION
-//   1. Pins                       wiring, change only when the hardware changes
+//   0. Run profiles               which speed each mission_run DIP setting uses
+//   1. Pins                      wiring, change only when the hardware changes
 //   2. Calibration                measured values (encoders, wheels, sensors, motors)
 //   3. Maze and wall detection    cell size, sensor geometry, wall / opening thresholds
 //   4. Straight moves             speed rows (one per speed), distance PID, ramp, steering
@@ -17,6 +18,74 @@
 //  10. Directions
 // Values marked "tuning" are the ones you adjust; the rest are measured or fixed.
 // ======================================================================================
+
+
+// ======================================================================================
+// 0. RUN PROFILES (mission_run): which speed every run uses - all in this one block
+// ======================================================================================
+// The values themselves live in the straight-move rows (section 4, SPEED_*) and in the on-the-go
+// turn profiles (lib/OtgTurn/OtgTurnConfig70.h = 70, OtgTurnConfig80.h = 80).
+//
+//   Run                    DIP            4x4              special cells           9x9
+//   Mapping                1  SW1         explore          stop + centre           explore
+//   Fast, stop-and-turn    2  SW2         stop-and-turn    stop + centre           stop-and-turn
+//   Fast, on-the-go        5  SW1+SW3     on-the-go 70     stop + centre           on-the-go 70
+//                          8  SW4         on-the-go 70     stop + centre, no side turns   on-the-go 70
+//                          9  SW1+SW4     on-the-go 70     quick line + quick centring    on-the-go 70
+//                          6  SW2+SW3     on-the-go 80     stop + centre           on-the-go 80
+//   Flow (no stop)         10 SW2+SW4     on-the-go 70     rolls through           on-the-go 70
+//                          3  SW1+SW2     on-the-go 80     rolls through           on-the-go 80
+//                          4  SW3         on-the-go 60     rolls through           on-the-go 60
+//                          12 SW3+SW4     on-the-go 60     rolls through, line 60/26     on-the-go 60
+//
+// Any of these can be set from platformio.ini (-DNAME=value).
+
+// --- Mapping: straight-move row (duty 40) ---
+#ifndef MAP_SPEED
+#define MAP_SPEED             SPEED_MAP
+#endif
+
+// --- Fast run, stop-and-turn: straight-move row (duty 80). Also the 4x4 fallback when on-the-go
+//     refuses the route, and the stop-and-turn speed runs of mission_full / mission_line_9x9 ---
+#ifndef STOP_RUN_SPEED
+#define STOP_RUN_SPEED        SPEED_FAST3
+#endif
+
+// --- Fast run, on-the-go turns, stops on the special cells ---
+#ifndef OTG_RUN_PROFILE
+#define OTG_RUN_PROFILE       70      // DIP 5, 8, 9
+#endif
+#ifndef OTG_RUN_PROFILE_FAST
+#define OTG_RUN_PROFILE_FAST  80      // DIP 6
+#endif
+
+// --- Flow run: on-the-go, does not stop on the special cells (lib/Mission/MissionFlow.h) ---
+#ifndef FLOW_RUN_PROFILE
+#define FLOW_RUN_PROFILE      70      // DIP 10
+#endif
+#ifndef FLOW_RUN_PROFILE_FAST
+#define FLOW_RUN_PROFILE_FAST 80      // DIP 3
+#endif
+#ifndef FLOW_RUN_PROFILE_SLOW
+#define FLOW_RUN_PROFILE_SLOW 60      // DIP 4 (OtgTurnConfig60.h, copy of the 70 values, not tuned yet)
+#endif
+#ifndef FLOW_LINE_BASE_DUTY_SLOW
+#define FLOW_LINE_BASE_DUTY_SLOW 60.0f // line duty with the line centred, DIP 12 (DIP 4 uses FLOW_LINE_BASE_DUTY)
+#endif
+#ifndef FLOW_LINE_CORNER_DUTY_SLOW
+#define FLOW_LINE_CORNER_DUTY_SLOW 26.0f // line duty in the sharpest curves, DIP 12: LINE_CORNER_DUTY (30) x 60/70, same ratio to the base as DIP 4
+#endif
+#ifndef FLOW_LINE_BASE_DUTY
+#define FLOW_LINE_BASE_DUTY   70.0f   // line duty with the line centred, both flow runs
+#endif                                // (std LINE_BASE_DUTY 60; 70 ran fine in DIP 3 on 2026-12-12)
+
+// --- 4x4 part of the on-the-go and flow runs ---
+#ifndef MISSION_OTG_4X4
+#define MISSION_OTG_4X4          1    // 1 = on-the-go turns in the 4x4 too, 0 = 4x4 stop-and-turn (STOP_RUN_SPEED)
+#endif
+#ifndef MISSION_OTG_4X4_PROFILE
+#define MISSION_OTG_4X4_PROFILE  0    // 0 = same profile as the 9x9, 70 or 80 = this one for the 4x4
+#endif
 
 
 // ======================================================================================
@@ -138,9 +207,12 @@ const int BLACK_VALUES[8] = {988, 983, 983, 983, 985, 983, 967, 987};
 
 // --- Speed rows: one per speed ---
 // Each row is tuned at its own topDuty. Tuning one row never changes another.
-//   SPEED_EXPLORE: mapping, and the tuning stages (tune3_gyro, tune4_walls)
-//   SPEED_FAST:    the goal run, tuned with tune3_gyro_fast / tune4_walls_fast
-// To try another speed, add a row and point GOAL_RUN_SPEED (maze_solver_small.cpp) at it.
+// Which row each mission_run run uses: section 0 (RUN PROFILES).
+//   SPEED_EXPLORE: default between moves, and the tuning stages (tune3_gyro, tune4_walls)
+//   SPEED_MAP:     mission mapping (MAP_SPEED)
+//   SPEED_FAST2:   test row, env:maze_speed2 only
+//   SPEED_FAST3:   stop-and-turn fast run (STOP_RUN_SPEED), tuned with tune3/4_*_speed3
+// To try another speed in the maze_* test envs, add a row and set -DGOAL_RUN_SPEED to it.
 struct SpeedProfile {
     float topDuty;       // duty % on straights
     float headingKp;     // duty % per degree of heading error (gyro)
@@ -157,17 +229,13 @@ struct SpeedProfile {
 // Tuned 2026-11-30 with stages 3 + 4 (gains measured at duty 30, used at 35):
 const SpeedProfile SPEED_EXPLORE = {35.0f, 2.0f, 0.0f,  1.5f,   10.0f,  1.0f, -1.5f, 150.0f, 5.0f, 5.0f};
 // Mission mapping (4x4 + 9x9), a little faster than SPEED_EXPLORE: same gains, ramp and slow-down
-// scaled with the speed (2026-12-08, NOT tuned yet). Back to 35: -DMISSION_MAP_SPEED=SPEED_EXPLORE
+// scaled with the speed (2026-12-08, NOT tuned yet). Back to 35: -DMAP_SPEED=SPEED_EXPLORE
 const SpeedProfile SPEED_MAP     = {40.0f, 2.0f, 0.0f,  1.2f,    8.0f,  1.0f, -1.5f, 240.0f, 8.0f, 6.0f};
-// NOT tuned yet - starting values. Tune with tune3_gyro_fast, then tune4_walls_fast:
-const SpeedProfile SPEED_FAST    = {60.0f, 2.0f, 0.03f, 0.8f,    6.0f,  1.0f, -1.5f, 400.0f, 12.0f, 8.0f};
-// NOT tuned yet - one step above SPEED_FAST (longer ramp/decel, softer wall steering).
-// Goal run with it: env:maze_speed2 (uses the saved map).
+// NOT tuned yet - longer ramp/decel, softer wall steering. Goal run with it: env:maze_speed2.
 const SpeedProfile SPEED_FAST2   = {70.0f, 2.0f, 0.04f, 0.6f,    5.0f,  1.0f, -1.5f, 500.0f, 16.0f, 9.0f};
-// NOT tuned yet - 80 and 90 for finding the top speed (env:maze_speed3, env:maze_speed4).
+// NOT tuned yet. Stop-and-turn fast run (STOP_RUN_SPEED); env:maze_speed3.
 // Keep topDuty + steerMax <= 100, or the faster wheel clips at 100 and steering is lost.
 const SpeedProfile SPEED_FAST3   = {80.0f, 2.0f, 0.05f, 1.0f,    4.5f,  2.5f, -1.5f, 800.0f, 22.0f, 10.0f};
-const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1.5f, 700.0f, 24.0f, 10.0f};
 
 // --- Speed profile shared by all rows: softer start and stop = smaller gyro spikes ---
 #define MOVE_PROFILE     1       // 1 = on, 0 = old behaviour (full duty at once, slam stop)
@@ -388,11 +456,6 @@ const SpeedProfile SPEED_FAST4   = {90.0f, 2.0f, 0.06f, 0.4f,    4.0f,  1.0f, -1
 #define QUICK_SIDE_TURNS         0       // 0 = never the 90-degree side centring, left to the 9x9
                                          // wall steering; 1 = as the std centring (with QUICK_SIDE_OK_CM)
 #define QUICK_FINAL_WAIT_MS      50      // gyro wait at the end of the centring (std 100)
-
-// --- Continuous runs: mission_run DIP 10 (SW2+SW4) and DIP 3 (SW1+SW2) only. Nothing else uses these.
-#define FLOW_LINE_BASE_DUTY      70.0f   // line following duty with the line centred, both continuous runs
-                                         // (std LINE_BASE_DUTY 60; 70 ran fine in DIP 3 on 2026-12-12)
-#define FAST3_OTG_PROFILE        80      // DIP 3: on-the-go profile for the 4x4 and the 9x9 (DIP 10: 70)
 
 
 // ======================================================================================

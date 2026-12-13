@@ -2,6 +2,7 @@
 #define MISSION_FLOW_H
 
 #include <Arduino.h>
+#include "config.h"
 
 // CONTINUOUS fast run (mission_run DIP setting 10 = SW2+SW4): the robot does not stop at the two
 // special cells. Same start and saved maps as the other fast runs (4x4 cell the mapping run started
@@ -26,6 +27,7 @@
 //   -DFLOW_ROLL_9X9=0   stop and centre on the end special cell (as setting 5)
 // After each run: time of each part, the hand-over measurements, the line phase times.
 // lineBaseDuty: line following duty (FLOW_LINE_BASE_DUTY for DIP 10 and DIP 3).
-__attribute__((noreturn)) void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty);
+// lineCornerDuty: duty in the sharpest curves (default LINE_CORNER_DUTY; FLOW_LINE_CORNER_DUTY_SLOW for DIP 12).
+__attribute__((noreturn)) void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty, float lineCornerDuty = LINE_CORNER_DUTY);
 
 #endif // MISSION_FLOW_H
