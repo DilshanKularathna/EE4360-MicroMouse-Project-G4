@@ -33330,3 +33330,372 @@ IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 8
 
 (308 of 3453 bytes used)
 === END SAVED LOG ===
+===== EEPROM dump 2026-12-13 16:12:56 =====
+?D?9(z?@Ta?e)?i?g!)^B???P?M=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/5
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===
+===== Session 2026-12-13 16:22:06 =====
+=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/5
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===
+Calibrating gyro, keep the robot still...
+========================================
+MISSION TEST - stage 6
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> setting 3: FAST3 FLOW RUN, no stop at the special cells, on-the-go 80
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F3 
+Estimated time (ROUTE_* in config.h): 40.6 s
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+   +
+| x : x : x : x |   |             G |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x       x |           |
++ . + . + . + . +   +---+---+---+   +
+| x : x : x : x : x |           |   |
++ . + . + . +---+   +   +---+   +   +
+| x : x : x             | x         |
++---+---+---+   +---+   + . +   +   +
+|           |   |       | x |   |   |
++   +---+   +   +   +---+ . +   +   +
+|   |           |   | x : x |   |   |
++---+---+---+---+---+---+---+---+---+
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+FLOW: 4x4 exit hand-over ON (when the exit is straight ahead)
+FLOW: end cell hand-over ON
+FLOW: safety stop ON
+FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
+Starting in 3 s. Keep clear and do not touch the robot.
+4x4 route start -> exit cell: F1 R F1 L F1 L F1 R F1 
+4x4 exit straight ahead: rolls on into the line search
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+LINE MODE: searching for the line
+TIME search +408 ms (408 ms)
+LINE MODE: line found after 18.2 cm, following
+line cm=0.2 pos=2963 L=79.3 R=46.4 black=3 c=152 ..###...
+line cm=3.1 pos=3007 L=66.0 R=60.8 black=3 c=149 ..###...
+line cm=6.5 pos=3473 L=68.6 R=70.7 black=3 c=167 ..###...
+line cm=10.1 pos=3769 L=62.8 R=70.0 black=3 c=206 ...###..
+line cm=13.6 pos=4021 L=58.1 R=68.0 black=3 c=228 ...###..
+line cm=17.1 pos=3895 L=61.7 R=67.8 black=3 c=194 ...###..
+line cm=20.7 pos=3698 L=67.0 R=67.7 black=2 c=188 ...##...
+line cm=24.3 pos=3503 L=70.9 R=69.0 black=2 c=179 ...##...
+line cm=27.7 pos=3525 L=70.9 R=68.4 black=3 c=154 ..###...
+line cm=31.1 pos=3575 L=67.6 R=70.4 black=3 c=143 ..###...
+line cm=34.5 pos=3678 L=66.3 R=69.0 black=3 c=158 ...###..
+line cm=38.2 pos=3776 L=63.3 R=69.4 black=3 c=161 ...###..
+line cm=41.6 pos=3842 L=63.0 R=67.9 black=5 c=106 ..#####.
+line cm=45.0 pos=3181 L=78.3 R=53.2 black=5 c=101 ..#####.
+line cm=48.3 pos=1924 L=65.1 R=32.9 black=3 c=274 .###....
+line cm=51.3 pos=1273 L=66.5 R=14.2 black=2 c=890 .##.....
+line cm=53.7 pos=750 L=63.1 R=3.6 black=3 c=250 ###.....
+line cm=55.6 pos=384 L=60.3 R=-0.3 black=2 c=211 ##......
+line cm=57.3 pos=701 L=57.7 R=7.6 black=3 c=194 ###.....
+line cm=59.2 pos=2748 L=57.2 R=62.7 black=3 c=119 ..###...
+line cm=61.7 pos=4422 L=42.6 R=72.9 black=4 c=132 ...####.
+line cm=64.5 pos=5213 L=29.9 R=64.4 black=3 c=161 ....###.
+line cm=67.2 pos=4758 L=42.6 R=63.8 black=4 c=160 ...####.
+line cm=69.5 pos=3482 L=73.6 R=65.9 black=3 c=119 ..###...
+line cm=72.3 pos=2328 L=70.6 R=38.2 black=3 c=138 .###....
+line cm=75.0 pos=2074 L=65.2 R=36.8 black=3 c=148 .###....
+line cm=78.0 pos=2512 L=64.6 R=49.0 black=4 c=131 .####...
+line cm=80.7 pos=3125 L=68.1 R=61.9 black=3 c=113 ..###...
+line cm=83.5 pos=3587 L=65.6 R=72.1 black=3 c=134 ..###...
+line cm=86.6 pos=3912 L=60.2 R=68.8 black=4 c=143 ...####.
+line cm=89.7 pos=3975 L=60.4 R=66.9 black=4 c=160 ...####.
+line cm=92.6 pos=3914 L=59.9 R=69.0 black=4 c=158 ...####.
+line cm=95.6 pos=3884 L=59.6 R=70.1 black=3 c=163 ...###..
+line cm=98.7 pos=3966 L=58.5 R=69.1 black=4 c=143 ...####.
+line cm=101.8 pos=3927 L=60.1 R=68.5 black=5 c=123 ..#####.
+line cm=104.8 pos=3918 L=61.0 R=67.8 black=4 c=134 ...####.
+line cm=107.8 pos=4379 L=47.8 R=68.7 black=4 c=142 ...####.
+line cm=110.6 pos=4662 L=41.4 R=67.6 black=4 c=158 ...####.
+line cm=113.2 pos=5209 L=29.3 R=65.1 black=3 c=155 ....###.
+line cm=116.1 pos=5317 L=28.5 R=63.0 black=4 c=157 ....####
+line cm=118.5 pos=5128 L=33.5 R=63.1 black=3 c=166 ....###.
+line cm=120.7 pos=4921 L=36.8 R=65.3 black=3 c=159 ....###.
+line cm=122.9 pos=4872 L=39.7 R=63.7 black=3 c=163 ....###.
+line cm=125.1 pos=4700 L=43.0 R=65.0 black=4 c=152 ...####.
+line cm=127.5 pos=4501 L=47.2 R=66.2 black=4 c=148 ...####.
+line cm=130.0 pos=4602 L=44.7 R=65.9 black=4 c=140 ...####.
+line cm=132.5 pos=4691 L=41.7 R=66.5 black=4 c=141 ...####.
+line cm=134.8 pos=5079 L=31.1 R=66.8 black=3 c=162 ....###.
+line cm=137.5 pos=5599 L=19.3 R=64.8 black=4 c=160 ....####
+line cm=139.8 pos=5709 L=18.0 R=63.1 black=4 c=168 ....####
+line cm=141.9 pos=5669 L=20.7 R=61.4 black=4 c=184 ....####
+line cm=144.0 pos=5170 L=32.6 R=62.9 black=3 c=164 ....###.
+line cm=146.2 pos=5002 L=34.5 R=65.5 black=3 c=165 ....###.
+line cm=148.2 pos=5064 L=31.7 R=66.6 black=3 c=178 ....###.
+line cm=150.6 pos=5312 L=28.1 R=63.6 black=4 c=163 ....####
+line cm=153.0 pos=5131 L=32.8 R=63.7 black=3 c=165 ....###.
+line cm=155.3 pos=4964 L=35.6 R=65.3 black=3 c=158 ....###.
+line cm=157.9 pos=4904 L=36.4 R=66.2 black=3 c=140 ....###.
+line cm=160.2 pos=4765 L=40.4 R=65.9 black=4 c=141 ...####.
+line cm=162.6 pos=4441 L=49.2 R=65.7 black=4 c=144 ...####.
+line cm=165.0 pos=4101 L=57.7 R=66.3 black=4 c=164 ...####.
+line cm=168.0 pos=3834 L=62.8 R=68.3 black=3 c=169 ...###..
+line cm=171.4 pos=3550 L=69.1 R=69.6 black=3 c=155 ..###...
+line cm=174.9 pos=3263 L=69.5 R=64.1 black=3 c=144 ..###...
+line cm=177.9 pos=3269 L=67.9 R=65.9 black=3 c=128 ..###...
+line cm=181.2 pos=3326 L=69.4 R=66.0 black=3 c=122 ..###...
+line cm=184.4 pos=3493 L=69.2 R=70.6 black=3 c=119 ..###...
+line cm=187.7 pos=2985 L=77.8 R=48.5 black=7 c=109 #######.
+line cm=190.8 pos=0 L=40.0 R=-30.0 black=0 c=52 PIVOT ........
+line cm=192.5 pos=0 L=40.0 R=-30.0 black=0 c=75 PIVOT ........
+line cm=193.4 pos=0 L=40.0 R=-30.0 black=0 c=60 PIVOT ........
+line cm=194.3 pos=0 L=40.0 R=-30.0 black=0 c=70 PIVOT ........
+line cm=195.1 pos=0 L=40.0 R=-30.0 black=0 c=60 PIVOT ........
+line cm=195.6 pos=0 L=40.0 R=-30.0 black=0 c=58 PIVOT ........
+line cm=196.0 pos=0 L=40.0 R=-30.0 black=0 c=64 PIVOT ........
+line cm=196.4 pos=800 L=40.0 R=-30.0 black=3 c=166 PIVOT ###.....
+line cm=196.7 pos=3001 L=-30.0 R=30.0 black=3 c=109 BRAKE ..###...
+line cm=197.5 pos=3119 L=70.6 R=59.3 black=3 c=92 ..###...
+line cm=199.8 pos=2607 L=69.1 R=47.1 black=4 c=122 .####...
+line cm=202.0 pos=2743 L=66.7 R=53.1 black=3 c=124 ..###...
+line cm=204.4 pos=3235 L=66.9 R=66.0 black=3 c=128 ..###...
+line cm=207.2 pos=3790 L=61.2 R=71.0 black=4 c=146 ...####.
+line cm=210.5 pos=4055 L=55.2 R=70.0 black=4 c=176 ...####.
+line cm=213.8 pos=4039 L=58.3 R=67.3 black=4 c=186 ...####.
+line cm=217.2 pos=3800 L=63.9 R=68.1 black=3 c=168 ...###..
+line cm=220.2 pos=3685 L=67.4 R=67.6 black=2 c=158 ...##...
+line cm=223.3 pos=3642 L=66.6 R=69.6 black=3 c=151 ..###...
+line cm=226.8 pos=3635 L=66.6 R=69.8 black=2 c=153 ...##...
+line cm=230.1 pos=3616 L=67.2 R=69.7 black=3 c=151 ..###...
+line cm=233.8 pos=3673 L=64.8 R=70.6 black=2 c=160 ...##...
+line cm=237.1 pos=3645 L=64.5 R=71.6 black=4 c=150 ..####..
+line cm=240.8 pos=2639 L=70.6 R=46.4 black=3 c=140 ..###...
+line cm=244.1 pos=1474 L=64.7 R=21.3 black=4 c=178 ####....
+line cm=246.6 pos=1542 L=62.6 R=25.1 black=4 c=145 ####....
+line cm=249.0 pos=1779 L=63.1 R=31.0 black=3 c=151 .###....
+line cm=251.2 pos=2349 L=64.0 R=45.3 black=3 c=128 .###....
+line cm=253.6 pos=2528 L=67.6 R=46.5 black=3 c=130 .###....
+line cm=256.0 pos=2080 L=67.1 R=35.0 black=3 c=158 .###....
+line cm=258.5 pos=1680 L=63.8 R=27.6 black=4 c=165 ####....
+line cm=260.7 pos=1396 L=62.7 R=21.2 black=4 c=161 ####....
+line cm=263.0 pos=1464 L=63.0 R=22.7 black=4 c=170 ####....
+line cm=265.1 pos=2414 L=61.1 R=50.0 black=3 c=138 .###....
+line cm=267.6 pos=3270 L=65.8 R=68.0 black=3 c=235 ..###...
+line cm=270.3 pos=4099 L=53.3 R=70.7 black=3 c=404 ...###..
+line cm=273.1 pos=5081 L=30.6 R=67.2 black=3 c=178 ....###.
+line cm=276.1 pos=5304 L=28.7 R=63.2 black=4 c=148 ....####
+line cm=278.4 pos=5027 L=36.1 R=63.2 black=4 c=112 ....####
+line cm=280.5 pos=4123 L=58.0 R=65.4 black=8 c=53 ########
+line cm=282.9 pos=4165 L=53.0 R=69.3 black=4 c=128 ...####.
+line cm=285.5 pos=3660 L=68.1 R=67.6 black=5 c=114 ..#####.
+line cm=288.3 pos=3614 L=68.8 R=68.2 black=5 c=99 ..#####.
+line cm=291.3 pos=3718 L=65.2 R=69.0 black=5 c=95 ..#####.
+line cm=294.4 pos=3735 L=64.0 R=69.8 black=5 c=114 ..#####.
+line cm=297.4 pos=3570 L=70.3 R=67.9 black=2 c=167 ...##...
+line cm=300.9 pos=3525 L=68.8 R=70.5 black=2 c=325 ...##...
+line cm=304.2 pos=3708 L=62.6 R=71.9 black=2 c=293 ...##...
+line cm=307.6 pos=4110 L=54.6 R=69.1 black=4 c=175 ...####.
+line cm=310.6 pos=4069 L=58.0 R=66.9 black=4 c=114 ...####.
+line cm=313.5 pos=3622 L=70.7 R=66.1 black=8 c=18 ########
+TIME follow +6357 ms (6765 ms)
+LINE MODE: following ended after 316.4 cm
+LINE MODE: end of the line - slowing down, looking for the end special cell
+marker: floor 5.5 cm -> white1  @5.7 cm ........
+marker: white1 3.4 cm -> black  @9.1 cm ########
+marker: black 11.7 cm -> white2  @20.8 cm ........
+marker: white2 1.8 cm -> FOUND  @22.6 cm ........
+OTG ROUTE AT THE GOAL  legs 10/10  time 8.34 s  stop at 74.7 of 75.0 cm  yawErr=0.4  wallBias=-0.8  frontAtStop=6.6  wallAt=0.0  corr=0.0  lastLegMinL=2.2 lastLegMinR=0.9
+  turn 1 R src=F corr=0.1 pivotAt=14.3 yawAtPivot=2.5 L=3.4 R=2.6 lat=0.4 bias=-0.1 ms=325 v=58 over=0.0 legMinL=3.2 legMinR=1.9
+  turn 2 R src=F corr=-0.4 pivotAt=37.6 yawAtPivot=-1.1 L=2.4 R=1.5 lat=-0.4 bias=-0.4 ms=404 v=78 over=0.0 legMinL=2.4 legMinR=1.5
+  turn 3 L src=E corr=0.0 pivotAt=13.3 yawAtPivot=-1.1 L=100.0 R=11.5 lat=-1.4 bias=-0.4 ms=349 v=46 over=0.0 legMinL=25.5 legMinR=11.4
+  turn 4 L src=E corr=0.0 pivotAt=13.1 yawAtPivot=0.7 L=52.6 R=3.4 lat=-1.2 bias=-0.4 ms=357 v=39 over=3.1 legMinL=25.5 legMinR=3.3
+  turn 5 R src=F corr=-0.1 pivotAt=37.7 yawAtPivot=-1.1 L=2.6 R=1.6 lat=-2.0 bias=-0.8 ms=361 v=78 over=0.0 legMinL=2.6 legMinR=1.2
+  turn 6 L src=E corr=0.0 pivotAt=13.1 yawAtPivot=-0.3 L=3.3 R=5.1 lat=-0.3 bias=-0.8 ms=362 v=43 over=0.0 legMinL=3.3 legMinR=5.1
+  turn 7 R src=F corr=-0.8 pivotAt=87.4 yawAtPivot=-2.1 L=3.0 R=1.5 lat=0.5 bias=-0.6 ms=352 v=79 over=0.6 legMinL=1.1 legMinR=0.9
+  turn 8 R src=F corr=0.1 pivotAt=14.5 yawAtPivot=0.7 L=3.3 R=6.7 lat=0.0 bias=-0.6 ms=328 v=48 over=0.0 legMinL=3.3 legMinR=6.7
+  turn 9 L src=E corr=0.0 pivotAt=13.6 yawAtPivot=-1.4 L=3.4 R=4.9 lat=0.0 bias=-0.6 ms=353 v=41 over=3.5 legMinL=3.3 legMinR=4.8
+===== EEPROM dump 2026-12-13 16:26:28 =====
+===== Session 2026-12-13 16:27:21 =====
+===== Session 2026-12-13 16:27:55 =====
+===== EEPROM dump 2026-12-13 16:28:36 =====
+===== Session 2026-12-13 16:29:34 =====
+=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/5
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===
+=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/5
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===
+Calibrating gyro, keep the robot still...
+========================================
+MISSION TEST - stage 6
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> setting 3: FAST3 FLOW RUN, no stop at the special cells, on-the-go 80
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F3 
+Estimated time (ROUTE_* in config.h): 40.6 s
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+   +
+| x : x : x : x |   |             G |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x       x |           |
++ . + . + . + . +   +---+---+---+   +
+| x : x : x : x : x |           |   |
++ . + . + . +---+   +   +---+   +   +
+| x : x : x             | x         |
++---+---+---+   +---+   + . +   +   +
+|           |   |       | x |   |   |
++   +---+   +   +   +---+ . +   +   +
+|   |           |   | x : x |   |   |
++---+---+---+---+---+---+---+---+---+
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+FLOW: 4x4 exit hand-over ON (when the exit is straight ahead)
+FLOW: end cell hand-over ON
+FLOW: safety stop ON
+FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
+Starting in 3 s. Keep clear and do not touch the robot.
+4x4 route start -> exit cell: F1 R F1 L F1 L F1 R F1 
+4x4 exit straight ahead: rolls on into the line search
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+OTG ROUTE ABORTED: left wheel stalled (caught on a wall?)  legs 0/5  time 1.30 s  stop at -2.0 of 25.0 cm  yawErr=-0.0  wallBias=-2.2  frontAtStop=29.2  wallAt=0.0  corr=0.0  lastLegMinL=3.2 lastLegMinR=2.6
+4x4 route stopped (move went wrong or a wall not in the map)
+=== FLOW RUN STOPPED in the 4x4 ===
+FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
+Run finished. Press reset for another run.
+=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/5
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===
+Calibrating gyro, keep the robot still...
+========================================
+MISSION TEST - stage 6
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> setting 3: FAST3 FLOW RUN, no stop at the special cells, on-the-go 80
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F3 
+Estimated time (ROUTE_* in config.h): 40.6 s
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+   +
+| x : x : x : x |   |             G |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x       x |           |
++ . + . + . + . +   +---+---+---+   +
+| x : x : x : x : x |           |   |
++ . + . + . +---+   +   +---+   +   +
+| x : x : x             | x         |
++---+---+---+   +---+   + . +   +   +
+|           |   |       | x |   |   |
++   +---+   +   +   +---+ . +   +   +
+|   |           |   | x : x |   |   |
++---+---+---+---+---+---+---+---+---+
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+FLOW: 4x4 exit hand-over ON (when the exit is straight ahead)
+FLOW: end cell hand-over ON
+FLOW: safety stop ON
+FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
+Starting in 3 s. Keep clear and do not touch the robot.
+4x4 route start -> exit cell: F1 R F1 L F1 L F1 R F1 
+4x4 exit straight ahead: rolls on into the line search
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+OTG ROUTE ABORTED: left wheel stalled (caught on a wall?)  legs 0/5  time 1.30 s  stop at -2.0 of 25.0 cm  yawErr=0.0  wallBias=-2.2  frontAtStop=29.2  wallAt=0.0  corr=0.0  lastLegMinL=3.1 lastLegMinR=2.6
+4x4 route stopped (move went wrong or a wall not in the map)
+=== FLOW RUN STOPPED in the 4x4 ===
+FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
+Run finished. Press reset for another run.
+=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/5
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===
+Calibrating gyro, keep the robot still...
+========================================
+MISSION TEST - stage 6
+========================================
+DIP: SW1=on  SW2=on  SW3=off SW4=off -> setting 3: FAST3 FLOW RUN, no stop at the special cells, on-the-go 80
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+Route start -> G: F1 R F2 R F1 L F1 L F2 R F1 L F4 R F1 R F1 L F3 
+Estimated time (ROUTE_* in config.h): 40.6 s
++---+---+---+---+---+---+---+---+---+
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . + . + . + . + . + . +
+| x : x : x : x : x : x : x : x : x |
++ . + . + . + . +---+---+ . + . + . +
+| x : x : x : x |       | x : x : x |
++ . + . + . + . +   +   +---+---+   +
+| x : x : x : x |   |             G |
++ . + . + . + . +   +---+   +---+---+
+| x : x : x : x       x |           |
++ . + . + . + . +   +---+---+---+   +
+| x : x : x : x : x |           |   |
++ . + . + . +---+   +   +---+   +   +
+| x : x : x             | x         |
++---+---+---+   +---+   + . +   +   +
+|           |   |       | x |   |   |
++   +---+   +   +   +---+ . +   +   +
+|   |           |   | x : x |   |   |
++---+---+---+---+---+---+---+---+---+
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+FLOW: 4x4 exit hand-over ON (when the exit is straight ahead)
+FLOW: end cell hand-over ON
+FLOW: safety stop ON
+FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
+Starting in 3 s. Keep clear and do not touch the robot.
+4x4 route start -> exit cell: F1 R F1 L F1 L F1 R F1 
+4x4 exit straight ahead: rolls on into the line search
+OTG PARAMS profile=80 cruise=80 outer=65 radius=9.25 pivotLeadCm=3.5 leadSkew=0.5 yawComp=0.30 endLeadS=0.11 exitStart=28 exitRampMs=250 frontTrigger=1 wallGain=1.2 wallKi=2.00 wallMax=8.0 closeCm=2.0 closeGain=4.0 headKp=2.00 headKd=0.080 decelCm=16.0 ff=1.0
+OTG ROUTE ABORTED: heading lost (caught on a wall?)  legs 4/5  time 3.40 s  stop at 17.5 of 25.0 cm  yawErr=-32.5  wallBias=-0.5  frontAtStop=100.0  wallAt=0.0  corr=0.0  lastLegMinL=25.5 lastLegMinR=9.1
+  turn 1 R src=F corr=0.8 pivotAt=13.9 yawAtPivot=-0.2 L=2.9 R=2.2 lat=0.0 bias=-0.4 ms=350 v=54 over=1.5 legMinL=2.8 legMinR=2.2
+  turn 2 L src=E corr=0.0 pivotAt=12.6 yawAtPivot=1.5 L=0.8 R=7.3 lat=-0.3 bias=-0.4 ms=366 v=46 over=0.0 legMinL=0.7 legMinR=7.3
+  turn 3 L src=E corr=0.0 pivotAt=13.0 yawAtPivot=1.0 L=23.6 R=5.8 lat=-2.1 bias=-0.4 ms=378 v=49 over=0.0 legMinL=23.6 legMinR=5.8
+  turn 4 R src=E corr=0.0 pivotAt=14.3 yawAtPivot=0.5 L=5.0 R=100.0 lat=-0.8 bias=-0.4 ms=665 v=48 over=0.0 legMinL=4.9 legMinR=25.5
+4x4 route stopped (move went wrong or a wall not in the map)
+=== FLOW RUN STOPPED in the 4x4 ===
+FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
+Run finished. Press reset for another run.

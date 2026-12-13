@@ -8,9 +8,9 @@
 #include "HeadingFix.h"
 #include "MazeNav.h"
 
-// Row used by the fast tuning stages (TUNE_SPEED=1). Build flag -DTUNE_FAST_ROW=SPEED_FAST3 etc.
+// Row used by the fast tuning stages (TUNE_SPEED=1): the stop-and-turn fast run row. Other: -DTUNE_FAST_ROW=...
 #ifndef TUNE_FAST_ROW
-#define TUNE_FAST_ROW SPEED_FAST
+#define TUNE_FAST_ROW SPEED_FAST3
 #endif
 #define TUNE_STR2(x) #x
 #define TUNE_STR(x)  TUNE_STR2(x)

@@ -84,13 +84,15 @@ void missionLineMain();
 //                 end special cell -> 9x9 mapped -> maps saved.
 //   SW2           FAST RUN: robot in the 4x4 cell the mapping run started from, SAME facing ->
 //                 known route to the 4x4 exit -> line -> end cell -> shortest route to the white
-//                 cell, stop-and-turn at MISSION_GOAL_SPEED (saved maps).
+//                 cell, stop-and-turn at STOP_RUN_SPEED (saved maps).
 //   SW1+SW3       the SW2 fast run, 9x9 with on-the-go turns, profile 70 (OtgTurnConfig70.h)
 //   SW2+SW3       the SW2 fast run, 9x9 with on-the-go turns, profile 80 (OtgTurnConfig80.h)
 //   SW4           as SW1+SW3 (70), but no 90-turn sideways centring on the end special cell
 //   SW1+SW4       QUICK fast run: on-the-go 70 + quick special cells (config.h QUICK_*)
 //   SW2+SW4       FLOW fast run: on-the-go 70, no stop at the 4x4 exit (when straight ahead) and on
 //                 the end special cell, front-wall safety stop (MissionFlow.h, lib/SafetyStop)
+//   SW3           FLOW fast run as SW2+SW4, but on-the-go profile 60 (OtgTurnConfig60.h)
+//   SW3+SW4       as SW3, and the line at duty 60 (FLOW_LINE_BASE_DUTY_SLOW)
 //   all on        erase the WHOLE EEPROM: both maps, run logs, IR calibration, saved line data
 //   anything else (all off included): nothing, the robot stays still.
 void missionRunMain();

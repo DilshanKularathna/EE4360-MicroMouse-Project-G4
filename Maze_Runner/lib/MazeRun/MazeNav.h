@@ -19,7 +19,7 @@ struct MazeRunOptions {
     bool                deadEndSquare = false;            // back into the wall at dead ends (touches)
     bool                deadEnd180    = false;            // with deadEndCentre: centre on the end wall,
                                                           // then ONE 180 turn (no side-wall centring)
-    const SpeedProfile *goalSpeed     = &SPEED_FAST;      // speed row for the goal run
+    const SpeedProfile *goalSpeed     = &SPEED_FAST3;     // speed row for the goal run
     bool                stopAtMarker  = false;            // special cell (white-black-white marker)
                                                           // seen -> mapping ends there: the marker
                                                           // cell becomes the goal, the map is saved
@@ -31,7 +31,11 @@ struct MazeRunOptions {
                                                           // centring
     bool                startMiddle   = false;            // start in the middle cell of the grid, not
                                                           // the bottom-left: the maze may lie in any
-                                                          // direction (use a grid of 2*maze-1 cells)
+                                                          // direction. The grid needs maze + 1 cells
+                                                          // of room on every side of the start (the
+                                                          // exit cell outside the maze must fit too)
+    uint8_t             realSize      = 0;                // startMiddle: cells per side of the REAL
+                                                          // maze (4 for the 4x4); 0 = (size + 1) / 2
     bool                exploreAll    = false;            // map every reachable cell, not only until
                                                           // the goal (or the proof) - then the route
                                                           // to the goal is the true shortest

@@ -167,12 +167,15 @@ static bool findExit(uint8_t &cell, uint8_t &dir) {
     return false;
 }
 
-// startMiddle: the real maze is (grid + 1) / 2 cells a side around the start. Once the visited
-// cells span that many in x (or y), a cell beyond that is outside the maze (e.g. its exit).
+// startMiddle: the real maze is mazeOpt.realSize cells a side ((grid + 1) / 2 when it is 0) around
+// the start. Once the visited cells span that many in x (or y), a cell beyond that is outside the
+// maze (e.g. its exit). A side that leaves the GRID is always stored as a wall (Maze::setWall), so
+// the grid must be big enough to hold the exit's outside neighbour: the start in the middle of a
+// grid of 2 * realSize + 1 cells leaves realSize cells on every side.
 static bool insideRealMaze(uint8_t cell) {
     if (!mazeOpt.startMiddle) return true;
     if (cell == MAZE_NO_CELL) return false;
-    int n = (mazeMap.size() + 1) / 2;
+    int n = mazeOpt.realSize ? mazeOpt.realSize : (mazeMap.size() + 1) / 2;
     int minX = 99, maxX = -1, minY = 99, maxY = -1;
     for (uint8_t c = 0; c < mazeMap.cellCount(); c++) {
         if (!mazeMap.isVisited(c)) continue;

@@ -67,6 +67,7 @@ void otgLogAdd(unsigned long t, float d, float yaw, float rate, uint8_t phase, u
 OtgParams otgDefaultParams() { return otgParamsFromConfig(); }
 
 OtgParams otgProfileParams(uint8_t profile) {
+    if (profile == 60) return otgParams60();
     if (profile == 70) return otgParams70();
     if (profile == 80) return otgParams80();
     return otgDefaultParams();

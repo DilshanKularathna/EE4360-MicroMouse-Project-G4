@@ -7,7 +7,7 @@
 //
 // Straight-line stages (set driveOpt to match the stage before calling, see the sketch):
 //   1 = distance only, 2 = encoders only, 3 = gyro only, 4 = gyro + side walls
-// fast = false: SPEED_EXPLORE, one move per cell. fast = true: SPEED_FAST, all cells in one move.
+// fast = false: SPEED_EXPLORE, one move per cell. fast = true: TUNE_FAST_ROW (SPEED_FAST3), all cells in one move.
 
 void printStageHeader(uint8_t stage, uint8_t cells, bool fast);   // selects the speed row too
 void stageRun(uint8_t stage, uint8_t cells, bool fast);          // one run + RESULT line

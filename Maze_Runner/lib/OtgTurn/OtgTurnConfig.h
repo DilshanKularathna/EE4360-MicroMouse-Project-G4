@@ -4,6 +4,7 @@
 // --- Speed profile -------------------------------------------------------------------
 // Which speed profile overrides the matching values below:
 //   0  = only the values in this file (a copy of this file as it was: OtgTurnConfig.h.bak)
+//   60 = OtgTurnConfig60.h (duty 60, copy of the 70 values, not tuned yet)
 //   70 = OtgTurnConfig70.h (duty 70, worked 2026-12-04: 16.57 s; copy in OtgTurnConfig70.h.bak)
 //   80 = OtgTurnConfig80.h (duty 80, first estimate)
 // OTG_PROFILE sets otgDefaultParams(). otgProfileParams(70 / 80) gives either profile in any build
@@ -11,7 +12,9 @@
 #ifndef OTG_PROFILE
 #define OTG_PROFILE 70
 #endif
-#if OTG_PROFILE == 70
+#if OTG_PROFILE == 60
+#include "OtgTurnConfig60.h"
+#elif OTG_PROFILE == 70
 #include "OtgTurnConfig70.h"
 #elif OTG_PROFILE == 80
 #include "OtgTurnConfig80.h"

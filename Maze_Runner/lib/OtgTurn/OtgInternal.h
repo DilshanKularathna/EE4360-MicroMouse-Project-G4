@@ -26,6 +26,7 @@ void  otgPushReading(float *buf, float d);       // add a side reading to a 3-re
 float otgWallYawOffset(const OtgParams &p, float l, float r);   // heading offset (deg) from the side walls
 void  otgWallBias(const OtgParams &p, float &bias, float l, float r, float rate, float dt);   // slow heading correction
 
+OtgParams otgParams60();   // OtgProfile60.cpp
 OtgParams otgParams70();   // OtgProfile70.cpp
 OtgParams otgParams80();   // OtgProfile80.cpp
 

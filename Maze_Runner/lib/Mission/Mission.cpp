@@ -17,10 +17,7 @@
 #include "OtgRoute.h"
 #include "MissionInternal.h"
 #include "MissionFlow.h"
-
-#ifndef MISSION_MAP_SPEED
-#define MISSION_MAP_SPEED SPEED_MAP   // mapping speed row (config.h)
-#endif
+// Run speeds (MAP_SPEED, STOP_RUN_SPEED, the on-the-go / flow profiles): config.h section 0
 
 #include "Ultrasonic.h"                // leftDist / rightDist (side reading logged by the quick centring)
 
@@ -44,9 +41,13 @@ bool missionSmallMaze(uint8_t size, bool patternStop) {
     // the 4x4 floor in a wrong cell (5,4) and the run ended at the line stage.
     driveOpt.markerStop  = patternStop;
     // The start corner and facing are not fixed (2026-12-07: started facing a wall, and with the
-    // maze to the left): map on a grid of 2*size-1 with the robot in the middle, so the 4x4 fits
-    // around it whichever way it lies. The cells outside the real maze stay behind its walls.
-    mazeOpt.size          = min(2 * size - 1, (int)MAZE_MAX_SIZE);
+    // maze to the left): map on a grid of 2*size+1 (9 for the 4x4) with the robot in the middle, so
+    // the 4x4 fits around it whichever way it lies AND the exit's outside neighbour is still on the
+    // grid (2026-12-13: on a 7x7 grid a corner start put the exit on the grid edge, where the open
+    // side was stored as a wall and the exit was never found). The cells outside the real maze stay
+    // behind its walls.
+    mazeOpt.size          = min(2 * size + 1, (int)MAZE_MAX_SIZE);
+    mazeOpt.realSize      = size;
     mazeOpt.startMiddle   = true;
     mazeOpt.stopAtMarker  = true;
     mazeOpt.proveShortest = false;
@@ -54,7 +55,7 @@ bool missionSmallMaze(uint8_t size, bool patternStop) {
     missionBacktrackOptions();             // visited cells in one go (the exit is found from the map)
 
     elog.println(F("STAGE 1: small maze"));
-    useSpeed(MISSION_MAP_SPEED);
+    useSpeed(MAP_SPEED);
     bool ok = exploreMaze();
     useSpeed(SPEED_EXPLORE);
     driveOpt.markerStop = true;
@@ -405,10 +406,6 @@ bool missionSmallAndLine(uint8_t size, bool patternStop) {
 #define MISSION_PROVE_ROUTE 1
 #endif
 
-#ifndef MISSION_GOAL_SPEED
-#define MISSION_GOAL_SPEED SPEED_FAST3   // speed run row (as env:maze_explore)
-#endif
-
 bool missionMainMaze(bool fromLine, bool exploreAll) {
     Serial.println(F("=== STAGE 3: 9x9 maze, until the white cell ==="));
     driveOpt.whiteCheck   = true;          // goal = white cell
@@ -417,10 +414,11 @@ bool missionMainMaze(bool fromLine, bool exploreAll) {
     mazeOpt.fixedGoal     = MAZE_NO_CELL;
     mazeOpt.stopAtMarker  = false;
     mazeOpt.proveShortest = false;         // as env:maze_explore (MAP_PROVE_SHORTEST=0)
-    mazeOpt.goalSpeed     = &MISSION_GOAL_SPEED;
+    mazeOpt.goalSpeed     = &STOP_RUN_SPEED;
     mazeOpt.storeSlot     = MAZE_SLOT_MAIN;
     mazeOpt.fromLine      = fromLine;
     mazeOpt.startMiddle   = false;         // 9x9: start = bottom-left (the end special cell)
+    mazeOpt.realSize      = 0;
     mazeOpt.startNotGoal  = true;          // start = end special cell, white strip under the array
     mazeOpt.exploreAll    = exploreAll;
     mazeOpt.driveToGoal   = false;         // mapping ends where the last cell was mapped, map saved
@@ -432,7 +430,7 @@ bool missionMainMaze(bool fromLine, bool exploreAll) {
     missionBacktrackOptions();
 
     elog.println(exploreAll ? F("STAGE 3: 9x9 maze, full mapping") : F("STAGE 3: 9x9 maze"));
-    useSpeed(MISSION_MAP_SPEED);
+    useSpeed(MAP_SPEED);
     bool ok = exploreMaze();
     useSpeed(SPEED_EXPLORE);
     mazeOpt.fromLine = false;              // speed runs start from the hand signal
@@ -447,7 +445,7 @@ static void mainMazeOptions() {
     driveOpt.whiteCheck   = true;
     driveOpt.lineMarker   = false;
     mazeOpt.size          = 9;
-    mazeOpt.goalSpeed     = &MISSION_GOAL_SPEED;
+    mazeOpt.goalSpeed     = &STOP_RUN_SPEED;
     mazeOpt.storeSlot     = MAZE_SLOT_MAIN;
     mazeOpt.fromLine      = false;
     mazeOpt.startMiddle   = false;
@@ -636,17 +634,9 @@ int         mainRouteCount() { return mainRouteN; }
 bool        mainRouteFitsOtg() { return mainRouteN >= 0 && mainRouteN <= (int)MAIN_ROUTE_MAX; }
 
 // ---- Fast run, 4x4 part (change here or with a build flag) ----
-//   MISSION_OTG_4X4          1 = in the on-the-go settings the 4x4 is also driven with on-the-go
-//                            turns, 0 = 4x4 stop-and-turn at MISSION_GOAL_SPEED
-//   MISSION_OTG_4X4_PROFILE  0 = same profile as the 9x9, 70 or 80 = this one for the 4x4
+//   MISSION_OTG_4X4, MISSION_OTG_4X4_PROFILE: config.h section 0 (run profiles)
 //   MISSION_START_CENTRE     0 = no centring in the start cell (place the axle on the cell centre,
 //                            square to the cell), 1 = centre on the start cell walls first
-#ifndef MISSION_OTG_4X4
-#define MISSION_OTG_4X4 1
-#endif
-#ifndef MISSION_OTG_4X4_PROFILE
-#define MISSION_OTG_4X4_PROFILE 0
-#endif
 #ifndef MISSION_START_CENTRE
 #define MISSION_START_CENTRE 0
 #endif
@@ -752,7 +742,7 @@ bool smallMazeFast(uint8_t otgProfile, float rollOutDuty, bool *rolledOut) {
         return true;
     }
     if (stopGo) {
-        useSpeed(MISSION_GOAL_SPEED);
+        useSpeed(STOP_RUN_SPEED);
         ok = driveRoute(mazeRoute, n);
         useSpeed(SPEED_EXPLORE);
     }
@@ -924,7 +914,9 @@ enum : uint8_t {
     RUN_FAST_OTG70_NC = 8,    // SW4
     RUN_FAST_QUICK70  = 9,    // SW1+SW4
     RUN_FAST_FLOW70   = 10,   // SW2+SW4: continuous, no stop at the special cells (MissionFlow)
-    RUN_FAST_FLOW3    = 3,    // SW1+SW2: as 10, on-the-go 80 (config.h FAST3_OTG_PROFILE)
+    RUN_FAST_FLOW3    = 3,    // SW1+SW2: as 10, on-the-go 80 (config.h FLOW_RUN_PROFILE_FAST)
+    RUN_FAST_FLOW60   = 4,    // SW3: as 10, on-the-go 60 (config.h FLOW_RUN_PROFILE_SLOW)
+    RUN_FAST_FLOW60L  = 12,   // SW3+SW4: as 4, and the line at duty 60 (config.h FLOW_LINE_BASE_DUTY_SLOW)
     RUN_ERASE_ALL     = 15    // all on
 };
 
@@ -938,6 +930,8 @@ static const __FlashStringHelper *runName(uint8_t mode) {
     case RUN_FAST_QUICK70:  return F("QUICK FAST RUN, quick special cells, 9x9 on-the-go 70");
     case RUN_FAST_FLOW70:   return F("FLOW FAST RUN, no stop at the special cells, on-the-go 70");
     case RUN_FAST_FLOW3:    return F("FAST3 FLOW RUN, no stop at the special cells, on-the-go 80");
+    case RUN_FAST_FLOW60:   return F("FLOW FAST RUN, no stop at the special cells, on-the-go 60");
+    case RUN_FAST_FLOW60L:  return F("FLOW FAST RUN, no stop at the special cells, on-the-go 60, line duty 60");
     case RUN_ERASE_ALL:     return F("ERASE EEPROM (maps, run log, calibration, saved distances)");
     default:                return F("not used - robot stays still");
     }
@@ -974,11 +968,11 @@ void missionRunMain() {
     if (mode == RUN_ERASE_ALL) { eraseWholeEeprom(); return; }   // before elogEnable: nothing else writes
     bool used = mode == RUN_MAPPING || mode == RUN_FAST_STOP || mode == RUN_FAST_OTG70 ||
                 mode == RUN_FAST_OTG80 || mode == RUN_FAST_OTG70_NC || mode == RUN_FAST_QUICK70 ||
-                mode == RUN_FAST_FLOW70 || mode == RUN_FAST_FLOW3;
+                mode == RUN_FAST_FLOW70 || mode == RUN_FAST_FLOW3 || mode == RUN_FAST_FLOW60 || mode == RUN_FAST_FLOW60L;
     if (!used) {
         Serial.println(F("Settings: SW1 = mapping, SW2 = fast stop-and-turn, SW1+SW3 = fast OTG 70,"));
         Serial.println(F("SW2+SW3 = fast OTG 80, SW4 = fast OTG 70 no end cell centring,"));
-        Serial.println(F("SW1+SW4 = quick fast OTG 70, SW2+SW4 = flow fast OTG 70 (no stop at the special cells),"));
+        Serial.println(F("SW1+SW4 = quick fast OTG 70, SW2+SW4 = flow fast OTG 70 (no stop at the special cells), SW3 = flow fast OTG 60, SW3+SW4 = flow fast OTG 60 + line duty 60,"));
         Serial.println(F("all on = erase EEPROM."));
         Serial.println(F("Set one and press reset."));
         return;
@@ -1007,12 +1001,15 @@ void missionRunMain() {
         return;
     }
     case RUN_FAST_STOP:     fastRuns(true);            // 4x4 start cell -> line -> 9x9, stop-and-turn
-    case RUN_FAST_OTG70:    fastRuns(true, 70);        // same, 9x9 on-the-go, profile 70
-    case RUN_FAST_OTG80:    fastRuns(true, 80);        // same, 9x9 on-the-go, profile 80
-    case RUN_FAST_OTG70_NC: fastRuns(true, 70, false); // as OTG 70, no 90-turn centring on the end cell
-    case RUN_FAST_QUICK70:  fastRunsQuick(70);         // quick special cells (config.h QUICK_*), 9x9 OTG 70
-    case RUN_FAST_FLOW70:   fastRunsFlow(70, FLOW_LINE_BASE_DUTY);   // continuous: no stop at the special cells (MissionFlow.h)
-    case RUN_FAST_FLOW3:    fastRunsFlow(FAST3_OTG_PROFILE, FLOW_LINE_BASE_DUTY);   // FAST3: as 10, faster maze
+    // Profiles: config.h section 0 (run profiles)
+    case RUN_FAST_OTG70:    fastRuns(true, OTG_RUN_PROFILE);          // same, 9x9 on-the-go
+    case RUN_FAST_OTG80:    fastRuns(true, OTG_RUN_PROFILE_FAST);     // same, faster on-the-go profile
+    case RUN_FAST_OTG70_NC: fastRuns(true, OTG_RUN_PROFILE, false);   // no 90-turn centring on the end cell
+    case RUN_FAST_QUICK70:  fastRunsQuick(OTG_RUN_PROFILE);           // quick special cells (config.h QUICK_*)
+    case RUN_FAST_FLOW70:   fastRunsFlow(FLOW_RUN_PROFILE, FLOW_LINE_BASE_DUTY);        // continuous (MissionFlow.h)
+    case RUN_FAST_FLOW3:    fastRunsFlow(FLOW_RUN_PROFILE_FAST, FLOW_LINE_BASE_DUTY);   // as 10, faster profile
+    case RUN_FAST_FLOW60:   fastRunsFlow(FLOW_RUN_PROFILE_SLOW, FLOW_LINE_BASE_DUTY);   // as 10, slower profile (60)
+    case RUN_FAST_FLOW60L:  fastRunsFlow(FLOW_RUN_PROFILE_SLOW, FLOW_LINE_BASE_DUTY_SLOW, FLOW_LINE_CORNER_DUTY_SLOW);   // as 4, line duty 60
     default: return;
     }
 }

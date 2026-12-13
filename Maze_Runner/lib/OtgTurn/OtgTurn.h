@@ -48,7 +48,7 @@ struct OtgResult {
 };
 
 OtgParams otgDefaultParams();                 // from OtgTurnConfig.h (profile OTG_PROFILE)
-OtgParams otgProfileParams(uint8_t profile);  // 70 or 80 whatever OTG_PROFILE is; other = default.
+OtgParams otgProfileParams(uint8_t profile);  // 60, 70 or 80 whatever OTG_PROFILE is; other = default.
                                               // Build flags (-DOTG_...) still override both profiles.
 void      otgPrintParams(const OtgParams &p);
 
