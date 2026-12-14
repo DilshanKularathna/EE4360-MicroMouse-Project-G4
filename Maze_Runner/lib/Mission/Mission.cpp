@@ -19,6 +19,7 @@
 #include "MissionFlow.h"
 // Run speeds (MAP_SPEED, STOP_RUN_SPEED, the on-the-go / flow profiles): config.h section 0
 
+#include "StatusLed.h"
 #include "Ultrasonic.h"                // leftDist / rightDist (side reading logged by the quick centring)
 
 // Mapping (4x4 and 9x9): drive through already visited cells as one route at the mapping speed,
@@ -738,6 +739,7 @@ bool smallMazeFast(uint8_t otgProfile, float rollOutDuty, bool *rolledOut) {
         ok = otgSmallRoute(n, profile, stopGo, rollOut ? rollOutDuty : 0.0f);   // stopGo = refused
     }
     if (rollOut && !stopGo && ok) {        // still moving, heading out of the exit: hand over at once
+        ledSignal();                       // 4x4 exit special cell (4x4 -> line)
         if (rolledOut) *rolledOut = true;
         return true;
     }
@@ -754,6 +756,7 @@ bool smallMazeFast(uint8_t otgProfile, float rollOutDuty, bool *rolledOut) {
     }
     faceDir(exitDir);
     stopMotors();
+    ledSignal();                           // 4x4 exit special cell (4x4 -> line)
     elog.println(F("FAST RUN: at the 4x4 exit"));
     return true;
 }
@@ -784,6 +787,7 @@ void otgFastMaze(uint8_t profile) {
 
 // Serial result + run log lines of a 9x9 on-the-go route (after the robot has stopped)
 void otgMazeReport(const OtgRouteResult &r, uint8_t profile, unsigned long ms) {
+    if (!r.aborted) ledSignal();           // reached the white goal cell
     otgPrintRouteResult(r);
     elog.print(F("OTG")); elog.print(profile);
     elog.print(F(" 9x9 ")); elog.print(r.aborted ? F("ABORTED: ") : F("AT THE GOAL"));

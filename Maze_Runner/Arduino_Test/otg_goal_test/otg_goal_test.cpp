@@ -12,6 +12,7 @@
 #include "config.h"
 #include "globals.h"
 #include "MotorDriver.h"
+#include "StatusLed.h"
 #include "Ultrasonic.h"
 #include "Gyro.h"
 #include "Sensing.h"
@@ -34,6 +35,7 @@ float frontDist, leftDist, rightDist;   // used by the Ultrasonic library
 static bool mapOk = false;
 
 void setup() {
+    ledBegin();       // status LED pin driven LOW from the start (not floating)
     Serial.begin(115200);
     delay(500);
     otgLogDump();   // last run saved in EEPROM (tools/dump_log.ps1 catches it)
