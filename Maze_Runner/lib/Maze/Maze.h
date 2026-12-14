@@ -3,9 +3,6 @@
 
 #include <stdint.h>
 
-// Wall map of one maze section. No hardware calls, so it can be tested
-// without motors or sensors.
-//
 // A cell is an index: y * size + x. x grows to the East, y to the North,
 // cell 0 is bottom-left. Directions: 0 = North, 1 = East, 2 = South, 3 = West
 // (relative to the way the robot faced at the start).
