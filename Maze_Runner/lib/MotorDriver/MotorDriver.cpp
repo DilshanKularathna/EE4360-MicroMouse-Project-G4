@@ -26,11 +26,11 @@ int currentHeading = NORTH;
 // ================================================================
 void turnDegrees(float degrees);
 void resetEncoders();
-void setMotors(int leftSpeed, int rightSpeed);
+void setMotors(float leftSpeed, float rightSpeed);
 void stopMotors();
 void leftEncoderISR();
 void rightEncoderISR();
-void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle);
+void setPWM(uint8_t pin, uint32_t freq, float dutyCycle);
 
 void turnLeft() {
     turnDegrees(-90.0f);
@@ -93,8 +93,9 @@ static void turnByEncoders(float degrees) {
 // Closed loop on the gyro: slows down near the target and corrects overshoot.
 // The calibrated tick count is used as a safety limit.
 TurnResult turnDegreesWith(float degrees, float kp, int minDuty, int maxDuty) {
-    TurnResult res = {0.0f, 0.0f, 0, false};
+    TurnResult res = {0.0f, 0.0f, 0, false, false};
     unsigned long start = millis();
+    if (gyroReady()) gyroCheck();   // sensor reset by a supply dip? wake it before trusting it
 
     if (!gyroReady()) {
         turnByEncoders(degrees);
@@ -116,6 +117,23 @@ TurnResult turnDegreesWith(float degrees, float kp, int minDuty, int maxDuty) {
 
         gyroUpdate();
         float yaw  = gyroYaw() - startYaw;               // angle turned so far
+
+        // Gyro failed (stopped answering / reset by a supply dip): the wheels turn the robot but
+        // the yaw does not follow, so the target is never reached and the robot spins.
+        // Finish the turn on the encoder count and put the yaw where the turn ended.
+        float encDeg = encoderTicks() * 90.0f / ticks90;
+        if (encDeg > GYRO_FAIL_MIN_DEG && fabs(yaw) < GYRO_FAIL_FRACTION * encDeg) {
+            res.gyroFailed = true;
+            long target = (long)(ticks90 * fabs(degrees) / 90.0f);
+            while (encoderTicks() < target && millis() - start < 6000) spin(dir, TURN_SPEED);
+            stopMotors();
+            delay(300);
+            gyroCheck();
+            gyroShiftYaw(startYaw + degrees - gyroYaw());
+            res.timeMs     = millis() - start;
+            res.finalError = 0.0f;   // not measurable without the gyro
+            return res;
+        }
         float past = dir * (yaw - degrees);              // > 0 = past the target
         if (past > res.overshoot) res.overshoot = past;
 
@@ -145,13 +163,15 @@ void turnDegrees(float degrees) {
     turnDegreesWith(degrees, TURN_KP, TURN_MIN_DUTY, TURN_SPEED);
 }
 
-void setMotors(int leftSpeed, int rightSpeed) { // Set + value for forward, - value for backward
+// Duty % (0-100), + = forward, - = backward. Fractions are kept (0.125 % steps), so pass
+// the controller's float output directly instead of rounding it to an int.
+void setMotors(float leftSpeed, float rightSpeed) {
     if (leftSpeed > 0) {
         setPWM(PIN_LEFT_RPWM, 20000, leftSpeed);
         setPWM(PIN_LEFT_LPWM, 20000, 0);
     } else {
         setPWM(PIN_LEFT_RPWM, 20000, 0);
-        setPWM(PIN_LEFT_LPWM, 20000, abs(leftSpeed));
+        setPWM(PIN_LEFT_LPWM, 20000, fabsf(leftSpeed));
     }
 
     if (rightSpeed > 0) {
@@ -159,7 +179,7 @@ void setMotors(int leftSpeed, int rightSpeed) { // Set + value for forward, - va
         setPWM(PIN_RIGHT_LPWM, 20000, 0);
     } else {
         setPWM(PIN_RIGHT_RPWM, 20000, 0);
-        setPWM(PIN_RIGHT_LPWM, 20000, abs(rightSpeed));
+        setPWM(PIN_RIGHT_LPWM, 20000, fabsf(rightSpeed));
     }
 }
 
@@ -174,9 +194,9 @@ void moveDistanceCM(float distanceCM, int speed) {
 
     long targetCounts = (long)(distanceCM / CM_PER_COUNT);
 
-    Serial.print("Moving forward ");
+    Serial.print(F("Moving forward "));
     Serial.print(distanceCM);
-    Serial.print("cm - Target counts: ");
+    Serial.print(F("cm - Target counts: "));
     Serial.println(targetCounts);
 
     resetEncoders();
@@ -184,7 +204,7 @@ void moveDistanceCM(float distanceCM, int speed) {
     while (abs(leftEncoderCount) < targetCounts || abs(rightEncoderCount) < targetCounts) {
         float currentFront = readUltrasonic(PIN_ULTRA_FRONT_TRIG, PIN_ULTRA_FRONT_ECHO);
         if (currentFront < FRONT_OBSTACLE) {
-            Serial.println("Front obstacle detected during forward move! Stopping.");
+            Serial.println(F("Front obstacle detected during forward move! Stopping."));
             stopMotors();
             isMovingForward = false;
             return;
@@ -197,9 +217,9 @@ void moveDistanceCM(float distanceCM, int speed) {
     stopMotors();
     delay(200);
 
-    Serial.print("Forward completed - L: ");
+    Serial.print(F("Forward completed - L: "));
     Serial.print(leftEncoderCount);
-    Serial.print(" R: ");
+    Serial.print(F(" R: "));
     Serial.println(rightEncoderCount);
 
     isMovingForward = false;
@@ -277,10 +297,34 @@ void rightEncoderISR() {
     rightPrevState = curr;
 }
 
-// Dont change, Bare Metal for PWM Generation
-void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle) {
+// ================================================================
+// BARE-METAL PWM (Timer3: pin 5, Timer4: pins 6, 7, 8)
+// Fast PWM mode 14, TOP = ICRn. The smallest prescaler that fits is used, so at 20 kHz
+// it is /1 and TOP = 799: 800 duty steps (0.125 %) instead of 100 with /8.
+// Duty is in % (0-100, float). High time = (OCR + 1) / (TOP + 1), so OCR = ticks - 1.
+// 0 % (or anything that rounds to 0 ticks) disconnects the pin and holds it LOW:
+// OCR = 0 would still give a 1-tick pulse every period.
+// ================================================================
+
+// TOP and prescaler bits (CSn2:0) for freq, using the smallest prescaler whose TOP fits 16 bits.
+static uint16_t pwmTimerTop(uint32_t freq, uint8_t &prescalerBits) {
+    uint32_t top = F_CPU / freq - 1;                 // /1
+    prescalerBits = 1;
+    if (top > 65535) { top = F_CPU / (8UL * freq) - 1;  prescalerBits = 2; }   // /8
+    if (top > 65535) { top = F_CPU / (64UL * freq) - 1; prescalerBits = 3; }   // /64
+    if (top > 65535) top = 65535;
+    return (uint16_t)top;
+}
+
+// Duty % -> high ticks per period (0 = off). Rounded to the nearest tick.
+static uint16_t pwmTicks(float dutyCycle, uint16_t top) {
+    if (!(dutyCycle > 0.0f)) return 0;               // also catches NaN
+    if (dutyCycle >= 100.0f) return top + 1;
+    return (uint16_t)(dutyCycle * (float)(top + 1) / 100.0f + 0.5f);
+}
+
+void setPWM(uint8_t pin, uint32_t freq, float dutyCycle) {
     if (freq == 0) return;
-    if (dutyCycle > 100) dutyCycle = 100;
 
     static uint32_t timer3Freq = 0;
     static uint32_t timer4Freq = 0;
@@ -291,12 +335,8 @@ void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle) {
     if (pin == 5) {
         // Reconfigure if frequency changed or not initialized
         if (timer3Freq != freq) {
-            uint8_t prescalerBits = (freq > 30000) ? 1 : (freq > 4000) ? 2 : 3;
-            uint16_t prescaler    = (prescalerBits == 1) ? 1 : (prescalerBits == 2) ? 8 : 64;
-            uint32_t top          = (F_CPU / (prescaler * freq)) - 1;
-            if (top > 65535) top  = 65535;
-
-            timer3Top  = (uint16_t)top;
+            uint8_t prescalerBits;
+            timer3Top  = pwmTimerTop(freq, prescalerBits);
             timer3Freq = freq;
 
             TCCR3A = (1 << WGM31);                          // Fast PWM, Mode 14
@@ -304,11 +344,12 @@ void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle) {
             ICR3   = timer3Top;
         }
 
-        if (dutyCycle == 0) {
+        uint16_t ticks = pwmTicks(dutyCycle, timer3Top);
+        if (ticks == 0) {
             TCCR3A &= ~(1 << COM3A1); // Disconnect Timer from Pin (True 0V OFF)
             PORTE  &= ~(1 << PE3);    // Force Pin LOW
         } else {
-            OCR3A   = (uint32_t)timer3Top * dutyCycle / 100;
+            OCR3A   = ticks - 1;
             TCCR3A |= (1 << COM3A1);  // Connect Timer to Pin (Non-inverting)
         }
     }
@@ -317,12 +358,8 @@ void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle) {
     else if (pin == 6 || pin == 7 || pin == 8) {
         // Reconfigure if frequency changed or not initialized
         if (timer4Freq != freq) {
-            uint8_t prescalerBits = (freq > 30000) ? 1 : (freq > 4000) ? 2 : 3;
-            uint16_t prescaler    = (prescalerBits == 1) ? 1 : (prescalerBits == 2) ? 8 : 64;
-            uint32_t top          = (F_CPU / (prescaler * freq)) - 1;
-            if (top > 65535) top  = 65535;
-
-            timer4Top  = (uint16_t)top;
+            uint8_t prescalerBits;
+            timer4Top  = pwmTimerTop(freq, prescalerBits);
             timer4Freq = freq;
 
             TCCR4A = (1 << WGM41);                          // Fast PWM, Mode 14
@@ -330,10 +367,11 @@ void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle) {
             ICR4   = timer4Top;
         }
 
-        uint16_t ocr = (uint32_t)timer4Top * dutyCycle / 100;
+        uint16_t ticks = pwmTicks(dutyCycle, timer4Top);
+        uint16_t ocr   = ticks - 1;   // only used when ticks > 0
 
         if (pin == 6) {
-            if (dutyCycle == 0) {
+            if (ticks == 0) {
                 TCCR4A &= ~(1 << COM4A1);
                 PORTH  &= ~(1 << PH3);
             } else {
@@ -341,7 +379,7 @@ void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle) {
                 TCCR4A |= (1 << COM4A1);
             }
         } else if (pin == 7) {
-            if (dutyCycle == 0) {
+            if (ticks == 0) {
                 TCCR4A &= ~(1 << COM4B1);
                 PORTH  &= ~(1 << PH4);
             } else {
@@ -349,7 +387,7 @@ void setPWM(uint8_t pin, uint32_t freq, uint8_t dutyCycle) {
                 TCCR4A |= (1 << COM4B1);
             }
         } else if (pin == 8) {
-            if (dutyCycle == 0) {
+            if (ticks == 0) {
                 TCCR4A &= ~(1 << COM4C1);
                 PORTH  &= ~(1 << PH5);
             } else {
