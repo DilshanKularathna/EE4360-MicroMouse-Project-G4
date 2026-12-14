@@ -287,8 +287,8 @@ void setup() {
   stopMotors();
 
   // Enable IR Array Power Pin
-  pinMode(PIN_IR_EN, OUTPUT);
-  digitalWrite(PIN_IR_EN, HIGH);
+  if (PIN_IR_EN >= 0) pinMode(PIN_IR_EN, OUTPUT);       // -1 = EN wired to 5V
+  if (PIN_IR_EN >= 0) digitalWrite(PIN_IR_EN, HIGH);
 
   useOriginalCalibration();
   delay(500);

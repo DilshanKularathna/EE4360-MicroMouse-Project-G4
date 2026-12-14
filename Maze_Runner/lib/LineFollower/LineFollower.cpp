@@ -4,6 +4,7 @@
 #include "config.h"
 #include "globals.h"
 #include "MotorDriver.h"
+#include "StatusLed.h"
 #include <avr/eeprom.h>
 #include <stddef.h>
 
@@ -57,8 +58,8 @@ static bool calLoad(IrCal &c) {
 }
 
 void lineBegin() {
-    pinMode(PIN_IR_EN, OUTPUT);
-    digitalWrite(PIN_IR_EN, HIGH);
+    if (PIN_IR_EN >= 0) pinMode(PIN_IR_EN, OUTPUT);       // -1 = EN wired to 5V
+    if (PIN_IR_EN >= 0) digitalWrite(PIN_IR_EN, HIGH);
     lineSetCalibration(WHITE_VALUES, BLACK_VALUES);
 #ifndef IR_CAL_FROM_EEPROM
 #define IR_CAL_FROM_EEPROM 1   // 0 = always the config.h values (env mission_full_oldcal)
@@ -573,6 +574,7 @@ static LineModeResult finishEndMarker(bool (*abortCheck)()) {
                 }
             }
             stopMotors();
+            ledSignal();                   // end special cell (line -> 9x9)
             Serial.print(F("LINE MODE: end special cell found, stopped "));
             Serial.print(cm, 1);
             Serial.println(F(" cm after the end of the line"));
@@ -878,6 +880,7 @@ static LineModeResult finishEndMarkerQuick(const LineTuning &T) {
         MarkerState m = markerUpdate(cm);
         skewUpdate(cm);
         if (m == MARKER_FOUND) {
+            ledSignal();                            // end special cell (line -> 9x9)
             if (T.handover) return LINE_DONE_END;   // motors still running: the caller takes over
             phaseMark(F("endcell"));
             float blackCm, white2Cm;

@@ -13,6 +13,7 @@
 #include "StraightMove.h"
 #include "HeadingFix.h"
 #include "MazeNav.h"
+#include "StatusLed.h"
 
 uint8_t whiteCell  = MAZE_NO_CELL;
 uint8_t markerCell = MAZE_NO_CELL;
@@ -42,6 +43,7 @@ void checkWhiteCell() {
 
     if (whiteCell == MAZE_NO_CELL) {
         whiteCell = mazeCell;
+        ledSignal();                       // white goal cell found
         mazeMap.setGoal(mazeCell);
         Serial.print(F("*** WHITE CELL found at (")); Serial.print(mazeMap.xOf(mazeCell));
         Serial.print(',');                          Serial.print(mazeMap.yOf(mazeCell));
@@ -285,6 +287,7 @@ bool exploreMaze() {
                 continue;
             }
             markerCell    = mazeCell;
+            ledSignal();                    // 4x4 exit special cell (4x4 -> line)
             mazeMap.setGoal(mazeCell);
             mazeExitStart = true;
             mazeExitDir   = exitDir;
@@ -357,6 +360,7 @@ bool exploreMaze() {
         }
         if (markerSeen()) {           // special cell: mapping ends here, line mode next
             markerCell = mazeCell;
+            ledSignal();                    // special cell seen by the IR array (4x4 -> line)
             mazeMap.setGoal(mazeCell);
             Serial.print(F("*** SPECIAL CELL (line start) at (")); Serial.print(mazeMap.xOf(mazeCell));
             Serial.print(',');                                    Serial.print(mazeMap.yOf(mazeCell));

@@ -113,9 +113,15 @@
 #define PIN_ULTRA_RIGHT_ECHO       33
 
 // --- IR sensor array ---
-#define PIN_IR_EN            52
+#define PIN_IR_EN            (-1)  // -1 = not on the Mega: the array EN is wired straight to 5V
 const uint8_t IR_PINS[8] = {A7, A6, A5, A4, A3, A2, A1, A0};   // [0] = robot's right most, [7] = left most
 #define NUM_IR_SENSORS       8
+
+// --- Status LED (lib/StatusLed): blinks 3x at every special cell (4x4 exit, end cell, white goal) ---
+// Wiring: pin -> 220 ohm resistor -> LED anode (long leg), LED cathode (short leg) -> GND.
+#ifndef PIN_STATUS_LED
+#define PIN_STATUS_LED       52
+#endif
 
 // --- 4-way DIP switch (mode select) ---
 // Wiring: resistor from each pin to GND, other side of the switch to 5V -> ON reads HIGH.
@@ -348,27 +354,55 @@ const SpeedProfile SPEED_FAST3   = {80.0f, 2.0f, 0.05f, 1.0f,    4.5f,  2.5f, -1
 // Duty % (0-100) on the bare-metal 20 kHz PWM (setMotors), like every other motor speed.
 // ir_02 was tuned on the 0-255 analogWrite scale (BASE 95 = 37 %, KP 0.025, KD 0.053); the gains
 // below are those x 100/255, so the steering per unit of line error is unchanged.
+#ifndef LINE_BASE_DUTY
 #define LINE_BASE_DUTY       60.0f   // cruising duty % on the line
+#endif
+#ifndef LINE_MAX_DUTY
 #define LINE_MAX_DUTY        85.0f   // each wheel limited to +-this duty % after the PID correction
+#endif
+#ifndef LINE_KP
 #define LINE_KP              0.0098f
+#endif
+#ifndef LINE_KI
 #define LINE_KI              0.000f
+#endif
+#ifndef LINE_KD
 #define LINE_KD              0.0208f
+#endif
 // Slow down in curves: the base duty falls linearly from LINE_BASE_DUTY (line centred) to
 // LINE_CORNER_DUTY (|error| >= LINE_SLOW_ERROR, error range 0..3500). Straights stay fast.
+#ifndef LINE_CORNER_DUTY
 #define LINE_CORNER_DUTY     30.0f
+#endif
+#ifndef LINE_SLOW_ERROR
 #define LINE_SLOW_ERROR      3000
+#endif
 // Sharp corner (90 deg): once the line is lost, pivot towards the side it was last seen on
 // (outer wheel forward, inner wheel backward) instead of arcing on at speed. The PID takes
 // over again when the line is back within LINE_PIVOT_EXIT_ERROR of the centre.
+#ifndef LINE_PIVOT_OUTER
 #define LINE_PIVOT_OUTER     40.0f   // duty % outer wheel (forward)
+#endif
+#ifndef LINE_PIVOT_INNER
 #define LINE_PIVOT_INNER     30.0f   // duty % inner wheel (backward; also brakes the robot)
+#endif
+#ifndef LINE_PIVOT_EXIT_ERROR
 #define LINE_PIVOT_EXIT_ERROR 1500   // |error| below this = line found again (sensor 2..5)
+#endif
 // At the end of a pivot the robot is still spinning and swings past the line (run 2026-12-07:
 // out to pos 5043). A short counter-rotation stops the spin before the PID takes over.
+#ifndef LINE_PIVOT_BRAKE_MS
 #define LINE_PIVOT_BRAKE_MS   40     // 0 = no brake
+#endif
+#ifndef LINE_PIVOT_BRAKE_DUTY
 #define LINE_PIVOT_BRAKE_DUTY 30.0f  // duty % on both wheels, against the pivot
+#endif
+#ifndef LINE_SENSOR_EXPONENT
 #define LINE_SENSOR_EXPONENT 2.5f
+#endif
+#ifndef LINE_LOST_SUM
 #define LINE_LOST_SUM        200     // total normalised value below this = line lost
+#endif
 #define LINE_IS_WHITE        0       // 0 = black line on white (as tuned), 1 = white line on black
 
 // --- White special cell (WhiteCell): the cell found becomes the goal in mapping ---

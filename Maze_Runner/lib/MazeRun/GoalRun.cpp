@@ -12,6 +12,7 @@
 #include "Explore.h"
 #include "OtgGoal.h"
 #include "Turns.h"
+#include "StatusLed.h"
 
 // Goal run: map from EEPROM, robot placed in the start cell facing North. Drives the fastest
 // known route to the goal and stops there. The map is not changed; an unexpected wall stops it.
@@ -48,6 +49,7 @@ void goalRun(bool fromHere) {
                                : F("SPEED RUN stopped: wall not in the map"));
         return;
     }
+    ledSignal();                           // reached the goal cell
     Serial.print(F("At the goal in ")); Serial.print((millis() - start) / 1000.0f, 1); Serial.println(F(" s"));
     elog.print(F("SPEED RUN at the goal in ")); elog.print((millis() - start) / 1000.0f, 1); elog.println('s');
     if (driveOpt.whiteCheck) {

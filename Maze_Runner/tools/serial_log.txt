@@ -33699,3 +33699,51 @@ OTG ROUTE ABORTED: heading lost (caught on a wall?)  legs 4/5  time 3.40 s  stop
 === FLOW RUN STOPPED in the 4x4 ===
 FLOW FAST RUN: robot in the 4x4 cell where the mapping run started, SAME facing, then hand signal.
 Run finished. Press reset for another run.
+===== EEPROM dump 2026-12-14 17:12:43 =====
+=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 10
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 70, end cell hand-over on, 4x4 roll-out on
+[8] ir raw 996 991 995 1000 999 1000 768 1009
+[8] line found after 20.6 cm
+[11] line: corner pivot right
+[13] line: corner pivot left
+[14] line followed 319.0 cm, end special cell found, stopped on its 2nd white strip
+[14] mk white1 2.6>black
+[14] mk black 12.8>white2
+[14] mk white2 1.6>FOUND
+[15] OTG70 9x9 ABORTED: SAFETY STOP: wall ahead within stopping distance, legs 0/15, 0.4s
+[15] safety: front 6.4 expected 28.5 along -1.2
+[15] end: yawErr -4.6 front 6.4 along -1.2/25.0 bias 0.0 lastLegMin 25.5/25.5
+[15] times ms: search 477 follow 5742 total 6219
+[15] FLOW 4x4 5.21s line+endcell 6.72s 9x9 0.63s total 12.57s 
+[15] FLOW 4x4 exit: rolled on, legs 4/4 in 2.71s
+[16] FLOW end cell: handed over, axle -2.2 cm from centre, skew -1.9, yaw 1.4
+[16] FLOW safety stops so far: 1
+
+(985 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-14 18:14:34 =====
+===== EEPROM dump 2026-12-14 18:14:58 =====
+A?5X??@XR?D)?BBBBRR?F3R)$?F?VV=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[4] OTG80 4x4 ABORTED: wall ahead that is not in the map, legs 0/6
+[4] FAST RUN: 4x4 route stopped
+
+(301 of 3453 bytes used)
+=== END SAVED LOG ===
+===== EEPROM dump 2026-12-14 18:29:38 =====
+A?-\??@[RD)C)G)GBRR?B?RH J?RVV=== SAVED LOG (last run, from EEPROM) ===
+DIP setting 3
+IR cal (config.h) W/B: 849/988 801/983 811/983 806/983 806/985 814/983 809/967 858/987
+[0] log started at the hand signal
+[3] FLOW FAST RUN, OTG 80, end cell hand-over on, 4x4 roll-out on
+[5] OTG80 4x4 ABORTED: left wheel stalled (caught on a wall?), legs 0/6
+[5] FAST RUN: 4x4 route stopped
+
+(306 of 3453 bytes used)
+=== END SAVED LOG ===

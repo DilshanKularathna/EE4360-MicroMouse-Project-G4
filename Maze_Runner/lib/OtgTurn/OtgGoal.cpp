@@ -6,6 +6,7 @@
 #include "Explore.h"
 #include "OtgRoute.h"
 #include "OtgLogStore.h"
+#include "StatusLed.h"
 
 void otgGoalRun() {
     Serial.println();
@@ -24,6 +25,7 @@ void otgGoalRun() {
 
     const OtgRouteResult &r = otgDriveRoute(mazeMap, 0, DIR_NORTH, mazeRoute, n, p);
     stopMotors();
+    if (!r.aborted) ledSignal();           // reached the goal cell
     otgPrintLog();
     if (OTG_TELEPLOT) otgPrintTeleplot();
     otgPrintRouteResult(r);

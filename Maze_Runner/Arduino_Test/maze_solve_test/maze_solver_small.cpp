@@ -18,6 +18,7 @@
 #include "globals.h"
 #include "Ultrasonic.h"
 #include "MotorDriver.h"
+#include "StatusLed.h"
 #include "Gyro.h"
 #include "LineFollower.h"
 #include "Maze.h"
@@ -146,6 +147,7 @@ static void setOptions() {
 }
 
 void setup() {
+    ledBegin();       // status LED pin driven LOW from the start (not floating)
     Serial.begin(115200);
     delay(1000);
     otgLogDump();   // last on-the-go goal run saved in EEPROM (tools/dump_log.ps1 catches it)
