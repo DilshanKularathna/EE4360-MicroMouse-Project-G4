@@ -79,28 +79,6 @@
 #define FLOW_LINE_BASE_DUTY   70.0f   // line duty with the line centred, both flow runs
 #endif                                // (std LINE_BASE_DUTY 60; 70 ran fine in DIP 3 on 2026-12-12)
 
-// --- Flow run with its own line settings, for tuning the line (DIP 7 = SW1+SW2+SW3) ---
-// Same run as DIP 10, but the line uses these values (override them with -D flags in platformio.ini,
-// env:mission_run), so nothing else is touched. The other DIP settings keep the values above.
-#ifndef FLOW_TUNE_PROFILE
-#define FLOW_TUNE_PROFILE          70      // on-the-go profile of the 9x9 part
-#endif
-#ifndef FLOW_TUNE_LINE_BASE_DUTY
-#define FLOW_TUNE_LINE_BASE_DUTY   70.0f   // line duty with the line centred
-#endif
-#ifndef FLOW_TUNE_LINE_CORNER_DUTY
-#define FLOW_TUNE_LINE_CORNER_DUTY 30.0f   // line duty in the sharpest curves
-#endif
-#ifndef FLOW_TUNE_LINE_SLOW_ERROR
-#define FLOW_TUNE_LINE_SLOW_ERROR  3000    // |error| where the duty reaches the corner duty
-#endif
-#ifndef FLOW_TUNE_LINE_KP
-#define FLOW_TUNE_LINE_KP          0.0098f // (= LINE_KP default)
-#endif
-#ifndef FLOW_TUNE_LINE_KD
-#define FLOW_TUNE_LINE_KD          0.0208f // (= LINE_KD default)
-#endif
-
 // --- 4x4 part of the on-the-go and flow runs ---
 #ifndef MISSION_OTG_4X4
 #define MISSION_OTG_4X4          1    // 1 = on-the-go turns in the 4x4 too, 0 = 4x4 stop-and-turn (STOP_RUN_SPEED)

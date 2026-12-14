@@ -921,7 +921,6 @@ enum : uint8_t {
     RUN_FAST_FLOW3    = 3,    // SW1+SW2: as 10, on-the-go 80 (config.h FLOW_RUN_PROFILE_FAST)
     RUN_FAST_FLOW60   = 4,    // SW3: as 10, on-the-go 60 (config.h FLOW_RUN_PROFILE_SLOW)
     RUN_FAST_FLOW60L  = 12,   // SW3+SW4: as 4, and the line at duty 60 (config.h FLOW_LINE_BASE_DUTY_SLOW)
-    RUN_FAST_FLOWTUNE = 7,    // SW1+SW2+SW3: as 10, line speed / PID from config.h FLOW_TUNE_* (for tuning the line)
     RUN_ERASE_ALL     = 15    // all on
 };
 
@@ -937,7 +936,6 @@ static const __FlashStringHelper *runName(uint8_t mode) {
     case RUN_FAST_FLOW3:    return F("FAST3 FLOW RUN, no stop at the special cells, on-the-go 80");
     case RUN_FAST_FLOW60:   return F("FLOW FAST RUN, no stop at the special cells, on-the-go 60");
     case RUN_FAST_FLOW60L:  return F("FLOW FAST RUN, no stop at the special cells, on-the-go 60, line duty 60");
-    case RUN_FAST_FLOWTUNE: return F("FLOW FAST RUN, line tuning (config.h FLOW_TUNE_*)");
     case RUN_ERASE_ALL:     return F("ERASE EEPROM (maps, run log, calibration, saved distances)");
     default:                return F("not used - robot stays still");
     }
@@ -974,12 +972,11 @@ void missionRunMain() {
     if (mode == RUN_ERASE_ALL) { eraseWholeEeprom(); return; }   // before elogEnable: nothing else writes
     bool used = mode == RUN_MAPPING || mode == RUN_FAST_STOP || mode == RUN_FAST_OTG70 ||
                 mode == RUN_FAST_OTG80 || mode == RUN_FAST_OTG70_NC || mode == RUN_FAST_QUICK70 ||
-                mode == RUN_FAST_FLOW70 || mode == RUN_FAST_FLOW3 || mode == RUN_FAST_FLOW60 || mode == RUN_FAST_FLOW60L ||
-                mode == RUN_FAST_FLOWTUNE;
+                mode == RUN_FAST_FLOW70 || mode == RUN_FAST_FLOW3 || mode == RUN_FAST_FLOW60 || mode == RUN_FAST_FLOW60L;
     if (!used) {
         Serial.println(F("Settings: SW1 = mapping, SW2 = fast stop-and-turn, SW1+SW3 = fast OTG 70,"));
         Serial.println(F("SW2+SW3 = fast OTG 80, SW4 = fast OTG 70 no end cell centring,"));
-        Serial.println(F("SW1+SW4 = quick fast OTG 70, SW2+SW4 = flow fast OTG 70 (no stop at the special cells), SW3 = flow fast OTG 60, SW3+SW4 = flow fast OTG 60 + line duty 60, SW1+SW2+SW3 = flow fast, line tuning values,"));
+        Serial.println(F("SW1+SW4 = quick fast OTG 70, SW2+SW4 = flow fast OTG 70 (no stop at the special cells), SW3 = flow fast OTG 60, SW3+SW4 = flow fast OTG 60 + line duty 60,"));
         Serial.println(F("all on = erase EEPROM."));
         Serial.println(F("Set one and press reset."));
         return;
@@ -1017,20 +1014,6 @@ void missionRunMain() {
     case RUN_FAST_FLOW3:    fastRunsFlow(FLOW_RUN_PROFILE_FAST, FLOW_LINE_BASE_DUTY);   // as 10, faster profile
     case RUN_FAST_FLOW60:   fastRunsFlow(FLOW_RUN_PROFILE_SLOW, FLOW_LINE_BASE_DUTY);   // as 10, slower profile (60)
     case RUN_FAST_FLOW60L:  fastRunsFlow(FLOW_RUN_PROFILE_SLOW, FLOW_LINE_BASE_DUTY_SLOW, FLOW_LINE_CORNER_DUTY_SLOW);   // as 4, line duty 60
-    case RUN_FAST_FLOWTUNE: {
-        lineSetGains(FLOW_TUNE_LINE_KP, FLOW_TUNE_LINE_KD);
-        Serial.print(F("LINE TUNE: base ")); Serial.print(FLOW_TUNE_LINE_BASE_DUTY, 1);
-        Serial.print(F(" corner ")); Serial.print(FLOW_TUNE_LINE_CORNER_DUTY, 1);
-        Serial.print(F(" slowErr ")); Serial.print(FLOW_TUNE_LINE_SLOW_ERROR);
-        Serial.print(F(" kp ")); Serial.print(FLOW_TUNE_LINE_KP, 4);
-        Serial.print(F(" kd ")); Serial.println(FLOW_TUNE_LINE_KD, 4);
-        elog.print(F("LINE TUNE base ")); elog.print(FLOW_TUNE_LINE_BASE_DUTY, 1);
-        elog.print(F(" corner ")); elog.print(FLOW_TUNE_LINE_CORNER_DUTY, 1);
-        elog.print(F(" slowErr ")); elog.print(FLOW_TUNE_LINE_SLOW_ERROR);
-        elog.print(F(" kp ")); elog.print(FLOW_TUNE_LINE_KP, 4);
-        elog.print(F(" kd ")); elog.println(FLOW_TUNE_LINE_KD, 4);
-        fastRunsFlow(FLOW_TUNE_PROFILE, FLOW_TUNE_LINE_BASE_DUTY, FLOW_TUNE_LINE_CORNER_DUTY, FLOW_TUNE_LINE_SLOW_ERROR);
-    }
     default: return;
     }
 }
