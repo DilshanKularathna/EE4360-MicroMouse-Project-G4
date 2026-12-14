@@ -56,6 +56,7 @@ int     lineContrast();                                // max - min raw of the 8
 void     lineReset();                                  // clear PID memory before following
 int      linePosition();                               // reads the sensors
 LineStep lineFollowStep(bool driveMotors = true);      // one PID step; call every ~5 ms
+void     lineSetGains(float kp, float kd);             // PID gains for the runs after this (default LINE_KP / LINE_KD)
 
 // ---- Odometry / straight drive helpers (encoders from MotorDriver) ----
 void  lineOdoReset();                                  // remember the current encoder counts

@@ -153,6 +153,10 @@ int     lineContrast()         { return rawMax - rawMin; }
 // ================================================================
 // PID FOLLOWER (ir_02 followLinePID)
 // ================================================================
+static float  gainKp = LINE_KP;   // PID gains: config.h values unless lineSetGains() is called
+static float  gainKd = LINE_KD;
+void lineSetGains(float kp, float kd) { gainKp = kp; gainKd = kd; }
+
 static bool   pivoting = false; // corner pivot running (line lost)
 static int8_t pivotDir = 0;     // latched when the pivot starts: -1 = turn right, +1 = turn left
 static int    lastSeenError = 0; // error the last time a sensor really saw the line (black)
@@ -234,7 +238,7 @@ LineStep lineFollowStepAt(bool driveMotors, float baseDuty, float cornerDuty, in
         int derivative = error - lastLineError;
         lastLineError  = error;
 
-        float adjustment = (LINE_KP * error) + (LINE_KI * lineIntegral) + (LINE_KD * derivative);
+        float adjustment = (gainKp * error) + (LINE_KI * lineIntegral) + (gainKd * derivative);
 
         // Slower the further the line is off centre (curves), full speed when centred
         float off  = min(1.0f, abs(error) / (float)slowError);

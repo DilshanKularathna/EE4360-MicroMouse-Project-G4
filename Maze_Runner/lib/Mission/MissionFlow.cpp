@@ -41,9 +41,9 @@ static void flowEndStart() { gyroLive = false; if (gyroReady()) { gyroResetYaw()
 static void flowEndTick()  { if (gyroLive) gyroUpdate(); }
 
 // Line mode: the std speeds (as runLineMode), plus the gyro hooks and the hand-over
-static LineTuning flowTuning(bool handover, float baseDuty, float cornerDuty) {
+static LineTuning flowTuning(bool handover, float baseDuty, float cornerDuty, int slowError) {
     LineTuning t = {LINE_SEARCH_DUTY, 0.0f, LINE_END_DUTY, 0.0f, 0.0f,
-                    baseDuty, cornerDuty, LINE_SLOW_ERROR,
+                    baseDuty, cornerDuty, slowError,
                     0.0f, 0.0f, 0.0f, flowEndStart, flowEndTick, handover};
     return t;
 }
@@ -133,7 +133,7 @@ static void flowReport(Print &out, unsigned long t4x4, unsigned long tLine, unsi
     out.print(F("FLOW safety stops so far: ")); out.println(safetyTrips());
 }
 
-void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty, float lineCornerDuty) {
+void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty, float lineCornerDuty, int lineSlowError) {
     if (!mainMapLoad()) while (true) {}    // 9x9 map + route, once (RAM copy for every run)
     printMaze(mazeMap, Serial);
     const OtgParams p = otgProfileParams(otgProfile);
@@ -173,7 +173,7 @@ void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty, float lineCornerDuty) 
 
         // 2) line, std speeds. With the hand-over it returns LINE_DONE_END still moving.
         driveOpt.lineMarker = false;       // turns must not reset the marker bands
-        LineTuning T = flowTuning(roll9, lineBaseDuty, lineCornerDuty);
+        LineTuning T = flowTuning(roll9, lineBaseDuty, lineCornerDuty, lineSlowError);
         LineModeResult lr = runLineModeQuick(0.0f, T);
         lineModePending = false;
         if (lr != LINE_DONE_END) {
