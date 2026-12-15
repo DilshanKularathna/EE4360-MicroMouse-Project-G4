@@ -9,10 +9,8 @@
 
 float headingFixTotal = 0.0f;
 
-// ---- Heading from the side walls ----
-// During a move, side distance is fitted against distance driven (least squares). The slope
-// gives the robot's real angle to that wall; comparing it with what the gyro said at the same
-// moments gives the gyro's heading error, which is then taken out of headingRef.
+// Heading from the side walls: the slope of side distance against distance driven gives the
+// robot's real angle, and the difference from the gyro angle is the gyro error.
 struct WallFit {
     uint8_t n;
     float   sx, sy, sxx, sxy, sg, x0, x1;
@@ -35,22 +33,8 @@ struct WallFit {
 };
 static WallFit fitL, fitR;
 
-// ---- Heading from the centring offset ----
-// With walls on both sides, the centring shifts the heading target to pull the robot back to
-// the middle. If the gyro's "straight" is off by a few degrees, the robot settles off centre
-// and holds that angle for the whole corridor (run 2026-11-30: L=1.0 R=4.9 for whole moves
-// at gyro +6; the next open stretch then steered it into a post). The average gyro angle held
-// between two walls is that offset, so after the move headingRef moves part of the way to it.
-// This is an integral term on the wall error.
-// 9x9 runs 2026-11-30: both-wall samples alone came too rarely (5 fixes in 25 moves) and
-// 2 deg per move was too slow; the robot hugged the right wall. One-wall moves gave the same
-// sign and size (-1.5 to -3.6 deg in the same stretch), so they are used too.
-//
-// The average gyro angle alone is only the offset when the robot is NOT moving sideways.
-// While it recovers from an off-centre start it yaws toward the middle on purpose, and that
-// angle was learned as gyro error (tune4 2026-11-30: started 2.7 cm right, avg yaw -6.3 ->
-// ref -3.0 deg). So the wall error is also fitted against distance: its slope is the robot's
-// real angle to the corridor, and offset = avg gyro angle - real angle.
+// Heading from the centring offset: gyro error = average gyro angle - real angle to the
+// corridor (slope of the wall error). Also works with a wall on one side only.
 struct HoldAcc {
     uint8_t n;
     float   sg, sx, sxx, sw, sxw;   // sums: gyro, distance, distance^2, wall error, dist*werr

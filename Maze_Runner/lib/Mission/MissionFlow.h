@@ -28,8 +28,6 @@
 // After each run: time of each part, the hand-over measurements, the line phase times.
 // lineBaseDuty: line following duty (FLOW_LINE_BASE_DUTY for DIP 10 and DIP 3).
 // lineCornerDuty: duty in the sharpest curves (default LINE_CORNER_DUTY; FLOW_LINE_CORNER_DUTY_SLOW for DIP 12).
-// lineSlowError: |error| at which the line speed has fallen to lineCornerDuty (default LINE_SLOW_ERROR).
-__attribute__((noreturn)) void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty, float lineCornerDuty = LINE_CORNER_DUTY,
-                                            int lineSlowError = LINE_SLOW_ERROR);
+__attribute__((noreturn)) void fastRunsFlow(uint8_t otgProfile, float lineBaseDuty, float lineCornerDuty = LINE_CORNER_DUTY);
 
 #endif // MISSION_FLOW_H

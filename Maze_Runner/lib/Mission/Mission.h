@@ -93,8 +93,6 @@ void missionLineMain();
 //                 the end special cell, front-wall safety stop (MissionFlow.h, lib/SafetyStop)
 //   SW3           FLOW fast run as SW2+SW4, but on-the-go profile 60 (OtgTurnConfig60.h)
 //   SW3+SW4       as SW3, and the line at duty 60 (FLOW_LINE_BASE_DUTY_SLOW)
-//   SW1+SW2+SW3   FLOW fast run for tuning the line: on-the-go FLOW_TUNE_PROFILE, line duties, slow
-//                 error and PID gains from config.h FLOW_TUNE_* (set them with -D flags in env:mission_run)
 //   all on        erase the WHOLE EEPROM: both maps, run logs, IR calibration, saved line data
 //   anything else (all off included): nothing, the robot stays still.
 void missionRunMain();
